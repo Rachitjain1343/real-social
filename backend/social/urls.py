@@ -1,0 +1,19 @@
+from django.urls import path
+from rest_framework.routers import DefaultRouter
+
+from . import views
+
+router = DefaultRouter(trailing_slash=True)
+router.register("posts", views.PostViewSet, basename="post")
+
+urlpatterns = [
+    path("health/", views.health),
+    path("feed/", views.FeedView.as_view()),
+    path("home/", views.HomeView.as_view()),
+    path("stats/me/", views.MyStatsView.as_view()),
+    path("activity/", views.ActivityView.as_view()),
+    path("activity/seen/", views.ActivitySeenView.as_view()),
+    path("questions/<int:pk>/answer/", views.AnswerQuestionView.as_view()),
+    path("users/<str:username>/posts/", views.UserPostsView.as_view()),
+    path("users/<str:username>/stats/", views.UserStatsView.as_view()),
+] + router.urls

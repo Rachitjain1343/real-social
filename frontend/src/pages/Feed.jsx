@@ -1,0 +1,140 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api } from '../api.js';
+import { useAuth } from '../auth.jsx';
+import Avatar from '../components/Avatar.jsx';
+import { useApp } from '../components/Layout.jsx';
+import PostCard from '../components/PostCard.jsx';
+import { DOMAINS, DOMAIN_KEYS, reducedMotion } from '../constants.jsx';
+import { useToast } from '../toast.jsx';
+
+const ringBg = m => { const a = m[0] * 3.6, b = a + m[1] * 3.6; return `conic-gradient(var(--physical) 0 ${a}deg, var(--academic) ${a}deg ${b}deg, var(--social) ${b}deg 360deg)`; };
+
+function CountUp({ to }) {
+  const [n, setN] = useState(reducedMotion() ? to : 0);
+  useEffect(() => {
+    if (reducedMotion()) { setN(to); return; }
+    const t0 = performance.now(); let raf;
+    const step = t => { const k = Math.min(1, (t - t0) / 1200); setN(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) raf = requestAnimationFrame(step); };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [to]);
+  return <span>{n.toLocaleString('en-IN')}</span>;
+}
+
+export function Chips({ active, counts, onPick }) {
+  return (
+    <div className="filters" role="group" aria-label="Filter by domain">
+      <button className="chip" aria-pressed={active === 'all'} onClick={() => onPick('all')}><span className="dot" />All growth <span className="count">{counts?.all ?? ''}</span></button>
+      {DOMAIN_KEYS.map(k => (
+        <button key={k} className={`chip d-${k}`} aria-pressed={active === k} onClick={() => onPick(k)}>
+          <span className="dot" />{DOMAINS[k].name} <span className="count">{counts?.[k] ?? ''}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const today = () => new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+
+export default function Feed() {
+  const { user } = useAuth();
+  const { openComposer, version, freshId } = useApp();
+  const toast = useToast();
+  const [filter, setFilter] = useState(() => { try { return localStorage.getItem('rs-filter') || 'all'; } catch { return 'all'; } });
+  const [scope, setScope] = useState(() => (user.following_count === 0 ? 'everyone' : 'following'));
+  const [home, setHome] = useState(null);
+  const [posts, setPosts] = useState([]);
+  const [counts, setCounts] = useState(null);
+  const [next, setNext] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const page = useRef(1);
+
+  useEffect(() => { api('/home/').then(setHome).catch(() => {}); }, [version]);
+
+  const load = async (reset = true) => {
+    setLoading(true);
+    if (reset) page.current = 1;
+    const q = new URLSearchParams({ scope, page: page.current });
+    if (filter !== 'all') q.set('domain', filter);
+    try {
+      const d = await api(`/feed/?${q}`);
+      setPosts(p => (reset ? d.results : [...p, ...d.results]));
+      setCounts(d.domain_counts);
+      setNext(d.next);
+    } catch (e) { toast(e.message); }
+    setLoading(false);
+  };
+  useEffect(() => { load(true); }, [filter, scope, version]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pick = k => { setFilter(k); try { localStorage.setItem('rs-filter', k); } catch { /* ignore */ } };
+  const pulse = home?.pulse;
+  const by = pulse?.by_domain || { physical: 0, academic: 0, social: 0 };
+
+  return (
+    <>
+      <section className="hero">
+        <span className="orb o1" /><span className="orb o2" /><span className="orb o3" />
+        <span className="eyebrow live">{today()} · live</span>
+        <h1>People getting <em>better</em>, on purpose.</h1>
+        <p>Every post is a before and after from someone you follow. No highlights, only progress.</p>
+        <div className="pulse">
+          <div className="big"><CountUp to={pulse?.people_today || 0} /><small>people logged growth today</small></div>
+          <div>
+            <div className="stack">
+              <i style={{ flex: by.physical || 0.0001, background: 'var(--physical)' }} />
+              <i style={{ flex: by.academic || 0.0001, background: 'var(--academic)' }} />
+              <i style={{ flex: by.social || 0.0001, background: 'var(--social)' }} />
+            </div>
+            <div className="stack-legend">
+              <span><i style={{ background: 'var(--physical)' }} />Physical <b>{by.physical}</b></span>
+              <span><i style={{ background: 'var(--academic)' }} />Academic <b>{by.academic}</b></span>
+              <span><i style={{ background: 'var(--social)' }} />Social <b>{by.social}</b></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="feed-head">
+        {home?.circle?.length > 0 && (
+          <>
+            <span className="eyebrow">Streaks in your circle · ring shows their domain mix</span>
+            <div className="streaks">
+              {home.circle.map(f => (
+                <Link key={f.username} className="streak" to={`/u/${f.username}`} style={{ textDecoration: 'none', color: 'inherit' }}
+                  title={`${f.full_name} has posted ${f.streak_weeks} week${f.streak_weeks === 1 ? '' : 's'} in a row`}>
+                  <span className="ring" style={{ background: ringBg(f.mix) }}><Avatar user={f} /></span>
+                  <span className="nm">{f.full_name.split(' ')[0]}</span>
+                  <span className="dd">{f.streak_weeks}w</span>
+                </Link>
+              ))}
+            </div>
+          </>
+        )}
+        <div className="filters" role="group" aria-label="Whose posts">
+          <button className="chip" aria-pressed={scope === 'following'} onClick={() => setScope('following')}>Following</button>
+          <button className="chip" aria-pressed={scope === 'everyone'} onClick={() => setScope('everyone')}>Everyone</button>
+        </div>
+        <Chips active={filter} counts={counts} onPick={pick} />
+      </section>
+
+      <div className="quick">
+        <Avatar user={user} />
+        <button className="fake" onClick={openComposer}>What did you get better at this week?</button>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+        {posts.map(p => <PostCard key={p.id} post={p} isNew={p.id === freshId} onDeleted={id => setPosts(x => x.filter(y => y.id !== id))} />)}
+        {!loading && posts.length === 0 && (
+          <p className="empty">
+            {scope === 'following'
+              ? <>Nothing here yet. <Link to="/search">Find people to follow</Link>, switch to Everyone, or share your own first entry.</>
+              : 'No growth posts in this domain yet. Be the first.'}
+          </p>
+        )}
+        {loading && <p className="empty">Loading…</p>}
+        {next && !loading && <button className="act" style={{ alignSelf: 'center' }} onClick={() => { page.current += 1; load(false); }}>Show more</button>}
+      </div>
+    </>
+  );
+}
