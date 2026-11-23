@@ -419,6 +419,10 @@ body.auth-open { overflow: hidden; }
 .au-or::before, .au-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .au-google { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; }
 .au-google:hover { border-color: var(--ink); }
+.au-google-wrap { display: flex; flex-direction: column; gap: 14px; }
+.au-google-btn { display: flex; justify-content: center; min-height: 44px; }
+.au-google-btn[aria-busy="true"] { opacity: 0.6; pointer-events: none; }
+.au-google-note { margin: 0; text-align: center; font-size: 14px; }
 .au-switch { margin: 0; font-size: 14px; color: var(--muted); text-align: center; }
 .au-switch a { color: var(--academic); font-weight: 600; text-decoration: none; }
 .au-pick { display: flex; gap: 8px; flex-wrap: wrap; }

@@ -1,13 +1,18 @@
 import logging
+import re
 
 from django.conf import settings
 from django.contrib.auth import authenticate, password_validation
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
+from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
+from google.auth.transport import requests as google_requests
+from google.oauth2 import id_token as google_id_token
 from rest_framework import generics, permissions, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -20,7 +25,7 @@ from social.storage import delete_image, upload_image
 
 from .models import Follow, User
 from .serializers import (
-    LoginSerializer, MeSerializer, PasswordChangeSerializer, PasswordResetConfirmSerializer,
+    DOMAIN_KEYS, LoginSerializer, MeSerializer, PasswordChangeSerializer, PasswordResetConfirmSerializer,
     PublicUserSerializer, RegisterSerializer,
 )
 
@@ -57,6 +62,75 @@ class LoginView(APIView):
             return Response({"detail": "That username or password is not right. Check both and try again."},
                             status=status.HTTP_400_BAD_REQUEST)
         return Response({"user": MeSerializer(user).data, **tokens_for(user)})
+
+
+def username_from_email(email):
+    """ananya.rao+x@gmail.com -> "ananya.rao", made valid and unique ("ananya.rao1", ...)."""
+    base = re.sub(r"[^a-z0-9._]", "", email.split("@")[0].split("+")[0].lower())[:16]
+    if len(base) < 3:
+        base = (base + "user")[:16]
+    name, n = base, 0
+    while User.objects.filter(username=name).exists():
+        n += 1
+        name = f"{base[:20 - len(str(n))]}{n}"
+    return name
+
+
+class GoogleLoginView(APIView):
+    """POST {"credential": "<Google ID token>"}: log in, or sign up on first use.
+
+    The browser gets the ID token from Google's "Sign in with Google" button.
+    We check Google's signature and that it was issued for our Client ID, then
+    match the account by its (Google-verified) email.
+    """
+
+    permission_classes = [permissions.AllowAny]
+    throttle_scope = "auth"
+
+    def post(self, request):
+        if not settings.GOOGLE_CLIENT_ID:
+            return Response({"detail": "Google sign-in is not set up on this server."},
+                            status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        credential = str(request.data.get("credential", ""))
+        try:
+            info = google_id_token.verify_oauth2_token(
+                credential, google_requests.Request(), settings.GOOGLE_CLIENT_ID, clock_skew_in_seconds=10,
+            )
+        except Exception:  # bad signature, expired, wrong audience, Google unreachable...
+            log.warning("Google sign-in token rejected", exc_info=True)
+            return Response({"detail": "Google sign-in failed. Try again."}, status=status.HTTP_400_BAD_REQUEST)
+
+        email = (info.get("email") or "").strip().lower()
+        if not email or not info.get("email_verified"):
+            return Response({"detail": "Your Google account has no verified email."},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        created = False
+        user = User.objects.filter(email=email).first()
+        if user is None:
+            try:
+                with transaction.atomic():
+                    user = User(
+                        username=username_from_email(email),
+                        email=email,
+                        full_name=(info.get("name") or email.split("@")[0])[:80],
+                        avatar_url=(info.get("picture") or "")[:500],
+                        domains=list(DOMAIN_KEYS),
+                    )
+                    user.set_unusable_password()  # can add one later with "Forgot password?"
+                    user.save()
+                    created = True
+            except IntegrityError:  # signed up twice at the same moment
+                user = User.objects.filter(email=email).first()
+                if user is None:
+                    raise
+
+        if not user.is_active:
+            return Response({"detail": "This account has been deactivated."}, status=status.HTTP_403_FORBIDDEN)
+        user.last_login = timezone.now()
+        user.save(update_fields=["last_login"])
+        return Response({"user": MeSerializer(user).data, "created": created, **tokens_for(user)},
+                        status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
 
 class LogoutView(APIView):

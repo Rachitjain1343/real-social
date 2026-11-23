@@ -27,6 +27,14 @@ export function AuthProvider({ children }) {
     return d.user;
   };
 
+  // credential = the ID token from Google's "Sign in with Google" button
+  const googleLogin = async credential => {
+    const d = await api('/auth/google/', { method: 'POST', body: { credential }, auth: false });
+    setTokens({ access: d.access, refresh: d.refresh }, true);
+    setUser(d.user);
+    return d;
+  };
+
   const register = async fields => {
     const d = await api('/auth/register/', { method: 'POST', body: fields, auth: false });
     setTokens({ access: d.access, refresh: d.refresh }, true);
@@ -42,7 +50,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthCtx.Provider value={{ user, setUser, ready, login, register, logout, refreshMe }}>
+    <AuthCtx.Provider value={{ user, setUser, ready, login, googleLogin, register, logout, refreshMe }}>
       {children}
     </AuthCtx.Provider>
   );

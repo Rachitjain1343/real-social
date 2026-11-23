@@ -202,6 +202,10 @@ if RENDER_HOST:
 # Used to build the link in password-reset emails.
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173").rstrip("/")
 
+# "Sign in with Google": the OAuth Client ID from Google Cloud Console
+# (APIs & Services > Credentials). Public, not a secret. Empty = feature off.
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+
 # ---------------------------------------------------------------- Cloudinary
 # Paste the "API environment variable" from the Cloudinary dashboard:
 # CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@<cloud_name>

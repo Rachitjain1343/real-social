@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, firstError } from '../api.js';
 import { useAuth } from '../auth.jsx';
@@ -41,6 +41,63 @@ function Password({ id, value, onChange, autoComplete, placeholder }) {
     <div className="pw">
       <input id={id} type={show ? 'text' : 'password'} autoComplete={autoComplete} placeholder={placeholder} value={value} onChange={onChange} />
       <button type="button" className="pw-toggle" onClick={() => setShow(s => !s)}>{show ? 'Hide' : 'Show'}</button>
+    </div>
+  );
+}
+
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+let gisScript = null;
+function loadGoogleScript() {
+  gisScript ||= new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.async = true;
+    s.onload = resolve;
+    s.onerror = () => { gisScript = null; reject(new Error('Could not load Google sign-in. Check your connection.')); };
+    document.head.appendChild(s);
+  });
+  return gisScript;
+}
+
+// Google's own "Sign in with Google" button. Signs up on first use, logs in after.
+// Renders nothing when VITE_GOOGLE_CLIENT_ID is not set.
+function GoogleButton({ text = 'continue_with' }) {
+  const { googleLogin } = useAuth();
+  const nav = useNavigate();
+  const toast = useToast();
+  const box = useRef(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID) return;
+    let gone = false;
+    loadGoogleScript().then(() => {
+      if (gone || !box.current) return;
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: async ({ credential }) => {
+          setErr(''); setBusy(true);
+          try {
+            const d = await googleLogin(credential);
+            toast(d.created ? `Welcome to Real Social, ${d.user.full_name.split(' ')[0]}!` : `Welcome back, ${d.user.full_name.split(' ')[0]}`);
+            nav('/', { replace: true });
+          } catch (er) { setErr(firstError(er.data) || er.message); setBusy(false); }
+        },
+      });
+      const width = Math.max(200, Math.min(400, Math.floor(box.current.offsetWidth)));
+      window.google.accounts.id.renderButton(box.current, { theme: 'outline', size: 'large', shape: 'pill', text, width });
+    }).catch(er => !gone && setErr(er.message));
+    return () => { gone = true; };
+  }, [googleLogin, nav, toast, text]);
+
+  if (!GOOGLE_CLIENT_ID) return null;
+  return (
+    <div className="au-google-wrap">
+      <div className="au-or"><span>or</span></div>
+      <div ref={box} className="au-google-btn" aria-busy={busy} />
+      {busy && <p className="au-sub au-google-note">Signing you in…</p>}
+      {err && <p className="au-err">{err}</p>}
     </div>
   );
 }
@@ -116,6 +173,7 @@ export function Login() {
         {err && <p className="au-err">{err}</p>}
         <button className="btn-primary au-big" type="submit" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
       </form>
+      <GoogleButton text="signin_with" />
     </FormPage>
   );
 }
@@ -161,6 +219,7 @@ export function Signup() {
         {err && <p className="au-err">{err}</p>}
         <button className="btn-primary au-big" type="submit" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</button>
       </form>
+      <GoogleButton text="signup_with" />
     </FormPage>
   );
 }
