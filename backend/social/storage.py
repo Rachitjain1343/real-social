@@ -79,6 +79,25 @@ def upload_image(file, *, user, kind, request=None):
     return url, f"local:{name}"
 
 
+def delete_images(public_ids):
+    """Delete many photos at once (e.g. a whole account). Never raises."""
+    ids = [p for p in public_ids if p]
+    cloud = [p for p in ids if not p.startswith("local:")]
+    for p in ids:
+        if p.startswith("local:"):
+            delete_image(p)
+    if cloud and cloudinary_enabled():
+        import cloudinary
+        import cloudinary.api
+
+        cloudinary.reset_config()
+        for i in range(0, len(cloud), 100):  # Cloudinary takes up to 100 per call
+            try:
+                cloudinary.api.delete_resources(cloud[i:i + 100], resource_type="image")
+            except Exception:
+                log.warning("Could not delete images %s", cloud[i:i + 100], exc_info=True)
+
+
 def delete_image(public_id):
     if not public_id:
         return

@@ -21,7 +21,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from social.storage import delete_image, upload_image
+from social.storage import delete_image, delete_images, upload_image
 
 from .models import Follow, User
 from .serializers import (
@@ -195,6 +195,38 @@ class MeView(generics.RetrieveUpdateAPIView):
 
     def get_object(self):
         return self.request.user
+
+
+class DeleteAccountView(APIView):
+    """POST /api/me/delete/  {"password": "..."}  or, for Google-only accounts, {"confirm": "<username>"}
+
+    Permanently deletes the account and everything that belongs to it: posts,
+    reactions, questions, reports and follows (database CASCADE), plus the
+    profile photo and post photos in storage.
+    """
+
+    throttle_scope = "auth"  # slows down password guessing
+
+    def post(self, request):
+        user = request.user
+        if user.has_usable_password():
+            if not user.check_password(str(request.data.get("password", ""))):
+                raise ValidationError({"password": ["Your password is not right."]})
+        else:
+            typed = str(request.data.get("confirm", "")).strip().lower().lstrip("@")
+            if typed != user.username:
+                raise ValidationError({"confirm": [f"Type your username, {user.username}, to confirm."]})
+
+        photo_ids = [user.avatar_public_id]
+        for before_id, after_id in user.posts.values_list("photo_before_id", "photo_after_id"):
+            photo_ids += [before_id, after_id]
+
+        user_id = user.pk
+        with transaction.atomic():
+            user.delete()
+        delete_images(photo_ids)  # only after the database delete has succeeded
+        log.info("Account %s deleted by its owner", user_id)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class PasswordChangeView(APIView):

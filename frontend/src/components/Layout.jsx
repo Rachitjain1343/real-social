@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { ICON, Mark } from '../constants.jsx';
+import { LegalLinks } from '../pages/Legal.jsx';
 import Avatar from './Avatar.jsx';
 import Composer from './Composer.jsx';
 import Triangle from './Triangle.jsx';
@@ -74,6 +75,7 @@ export default function Layout() {
             <NavLink to="/profile"><ICON.profile />Profile</NavLink>
           </nav>
           <p className="rail-note">Only progress gets posted here. No selfies, no hauls, no hot takes. Every entry says what changed and what it took.</p>
+          <LegalLinks />
           <Link className="rail-me" to="/profile" style={{ color: 'inherit', textDecoration: 'none' }}>
             <Avatar user={user} style={{ width: 36, height: 36, fontSize: 13 }} />
             <div><b>{user.full_name}</b><span>Level {stats?.overall_level ?? '…'} overall</span></div>

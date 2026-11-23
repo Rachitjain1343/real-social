@@ -13,6 +13,7 @@ urlpatterns = [
     path("auth/password-reset/confirm/", views.PasswordResetConfirmView.as_view()),
     path("me/", views.MeView.as_view()),
     path("me/password/", views.PasswordChangeView.as_view()),
+    path("me/delete/", views.DeleteAccountView.as_view()),
     path("me/avatar/", views.AvatarView.as_view()),
     path("users/", views.UserSearchView.as_view()),
     path("users/<str:username>/", views.UserDetailView.as_view()),

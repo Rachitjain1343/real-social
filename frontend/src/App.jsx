@@ -4,6 +4,7 @@ import Layout from './components/Layout.jsx';
 import Activity from './pages/Activity.jsx';
 import { ForgotPassword, Login, ResetPassword, Signup, Welcome } from './pages/Auth.jsx';
 import Feed from './pages/Feed.jsx';
+import Legal from './pages/Legal.jsx';
 import Person from './pages/Person.jsx';
 import Profile from './pages/Profile.jsx';
 import Search from './pages/Search.jsx';
@@ -28,6 +29,9 @@ export default function App() {
       <Route path="/signup" element={<GuestOnly><Signup /></GuestOnly>} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      {/* Public for everyone, logged in or not (Google's app review checks these URLs) */}
+      <Route path="/privacy" element={<Legal page="privacy" />} />
+      <Route path="/terms" element={<Legal page="terms" />} />
       <Route element={<RequireAuth><Layout /></RequireAuth>}>
         <Route index element={<Feed />} />
         <Route path="search" element={<Search />} />

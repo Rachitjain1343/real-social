@@ -4,6 +4,7 @@ import { api, firstError } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { DOMAINS, DOMAIN_KEYS, ICON, Mark } from '../constants.jsx';
 import { useToast } from '../toast.jsx';
+import { LegalLinks } from './Legal.jsx';
 
 // Full-screen wrapper used by every logged-out page
 function Screen({ children }) {
@@ -102,7 +103,7 @@ function GoogleButton({ text = 'continue_with' }) {
   );
 }
 
-function FormPage({ title, sub, children, footer }) {
+function FormPage({ title, sub, children, footer, agree }) {
   return (
     <Screen>
       <section className="au au-form-page">
@@ -114,6 +115,7 @@ function FormPage({ title, sub, children, footer }) {
           <p className="au-sub">{sub}</p>
           {children}
           {footer && <p className="au-switch">{footer}</p>}
+          <LegalLinks prefix={agree ? "By continuing, you agree to our " : null} />
         </div>
       </section>
     </Screen>
@@ -134,6 +136,7 @@ export function Welcome() {
             <Link className="au-ghost" to="/login">I already have an account</Link>
           </div>
           <p className="au-fine">No selfies. No hauls. No hot takes. Only before and after.</p>
+          <LegalLinks />
         </div>
         <Showcase />
       </section>
@@ -162,7 +165,7 @@ export function Login() {
   };
 
   return (
-    <FormPage title="Welcome back" sub="Log in to see who grew today." footer={<>New to Real Social? <Link to="/signup">Create an account</Link></>}>
+    <FormPage agree title="Welcome back" sub="Log in to see who grew today." footer={<>New to Real Social? <Link to="/signup">Create an account</Link></>}>
       <form onSubmit={submit} noValidate>
         <div className="field"><label htmlFor="li-user">Email or username</label><input id="li-user" autoComplete="username" placeholder="ananya.grows" value={f.login} onChange={e => setF({ ...f, login: e.target.value })} /></div>
         <div className="field"><label htmlFor="li-pass">Password</label><Password id="li-pass" autoComplete="current-password" placeholder="Your password" value={f.password} onChange={e => setF({ ...f, password: e.target.value })} /></div>
@@ -207,7 +210,7 @@ export function Signup() {
   };
 
   return (
-    <FormPage title="Start growing in public" sub="It takes a minute. You can add a photo after." footer={<>Already have an account? <Link to="/login">Log in</Link></>}>
+    <FormPage agree title="Start growing in public" sub="It takes a minute. You can add a photo after." footer={<>Already have an account? <Link to="/login">Log in</Link></>}>
       <form onSubmit={submit} noValidate>
         <div className="field"><label htmlFor="su-name">Full name</label><input id="su-name" autoComplete="name" placeholder="Ananya Rao" value={f.full_name} onChange={set('full_name')} /></div>
         <div className="field"><label htmlFor="su-user">Username</label><input id="su-user" autoComplete="username" placeholder="ananya.grows" value={f.username} onChange={set('username')} /><span className="hint">Letters, numbers, dots and underscores.</span></div>

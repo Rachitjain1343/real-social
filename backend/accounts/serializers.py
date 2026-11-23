@@ -26,14 +26,19 @@ class MeSerializer(serializers.ModelSerializer):
     follower_count = serializers.SerializerMethodField()
     post_count = serializers.SerializerMethodField()
     unseen_activity = serializers.SerializerMethodField()
+    # False for accounts made with Google that never set a password
+    has_password = serializers.SerializerMethodField()
 
     class Meta:
         model = User
         fields = [
             "id", "username", "email", "full_name", "bio", "avatar_url", "domains", "initials", "color",
-            "following_count", "follower_count", "post_count", "unseen_activity", "date_joined",
+            "following_count", "follower_count", "post_count", "unseen_activity", "date_joined", "has_password",
         ]
         read_only_fields = ["id", "username", "email", "avatar_url", "date_joined"]
+
+    def get_has_password(self, u):
+        return u.has_usable_password()
 
     def get_following_count(self, u):
         return u.following_set.count()

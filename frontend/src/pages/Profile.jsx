@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api, firstError } from '../api.js';
+import { api, firstError, setTokens } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import Avatar from '../components/Avatar.jsx';
 import { useApp } from '../components/Layout.jsx';
@@ -42,6 +42,45 @@ function EditProfile({ user, onDone }) {
         <button className="btn-primary">Save</button>
       </div>
     </form>
+  );
+}
+
+function DeleteAccount({ user }) {
+  const { setUser } = useAuth();
+  const toast = useToast();
+  const nav = useNavigate();
+  const [value, setValue] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const byPassword = user.has_password !== false;
+
+  const submit = async e => {
+    e.preventDefault(); setErr('');
+    if (!value.trim()) return setErr(byPassword ? 'Enter your password.' : `Type ${user.username} to confirm.`);
+    setBusy(true);
+    try {
+      await api('/me/delete/', { method: 'POST', body: byPassword ? { password: value } : { confirm: value } });
+      setTokens(null);
+      setUser(null);
+      toast('Your account has been deleted.');
+      nav('/welcome', { replace: true });
+    } catch (er) { setErr(firstError(er.data) || er.message); setBusy(false); }
+  };
+
+  return (
+    <details className="panel danger-box">
+      <summary>Delete account</summary>
+      <form onSubmit={submit}>
+        <p>This permanently deletes your account, your profile, all {user.post_count} of your entries and their photos, your reactions, questions and follows. <b>It cannot be undone.</b></p>
+        {byPassword ? (
+          <div className="field"><label htmlFor="del-pass">Your password</label><input id="del-pass" type="password" autoComplete="current-password" value={value} onChange={e => setValue(e.target.value)} /></div>
+        ) : (
+          <div className="field"><label htmlFor="del-user">Type <b>{user.username}</b> to confirm</label><input id="del-user" autoComplete="off" autoCapitalize="none" spellCheck={false} value={value} onChange={e => setValue(e.target.value)} /></div>
+        )}
+        {err && <p className="au-err">{err}</p>}
+        <button className="btn-danger" disabled={busy}>{busy ? 'Deleting…' : 'Delete my account forever'}</button>
+      </form>
+    </details>
   );
 }
 
@@ -116,6 +155,7 @@ export default function Profile() {
         })}
       </section>
       <button className="au-link" onClick={doLogout} style={{ alignSelf: 'center', marginTop: -20 }}>Log out</button>
+      <DeleteAccount user={user} />
 
       <nav className="mp-tabs" aria-label="Filter my entries">
         {['all', ...DOMAIN_KEYS].map(k => <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)}>{k === 'all' ? 'All' : DOMAINS[k].name}</button>)}
