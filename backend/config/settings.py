@@ -213,14 +213,27 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = (MAX_UPLOAD_MB * 2 + 1) * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = MAX_UPLOAD_MB * 1024 * 1024
 
 # ---------------------------------------------------------------- Email
-# Without EMAIL_HOST, emails (like password reset) are printed in the terminal.
-if os.getenv("EMAIL_HOST"):
+# 1. BREVO_API_KEY set: send through Brevo's HTTPS API. Use this on Render,
+#    whose free plan blocks SMTP ports (25, 465, 587).
+# 2. Otherwise EMAIL_HOST set: send through that SMTP server (e.g. Gmail).
+# 3. Neither: emails (like password reset) are printed in the terminal.
+if os.getenv("BREVO_API_KEY"):
+    EMAIL_BACKEND = "anymail.backends.brevo.EmailBackend"
+    ANYMAIL = {
+        "BREVO_API_KEY": os.getenv("BREVO_API_KEY"),
+        # Give up after 10s instead of tying up a server worker.
+        "REQUESTS_TIMEOUT": int(os.getenv("EMAIL_TIMEOUT", "10")),
+    }
+elif os.getenv("EMAIL_HOST"):
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
     EMAIL_HOST = os.getenv("EMAIL_HOST")
     EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
     EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
     EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
     EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+    # Give up quickly if the mail server can't be reached (for example when a
+    # host blocks SMTP), instead of hanging the request until Gunicorn kills it.
+    EMAIL_TIMEOUT = int(os.getenv("EMAIL_TIMEOUT", "10"))
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "Real Social <no-reply@realsocial.app>")
