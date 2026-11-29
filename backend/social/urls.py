@@ -10,10 +10,12 @@ urlpatterns = [
     path("health/", views.health),
     path("feed/", views.FeedView.as_view()),
     path("home/", views.HomeView.as_view()),
+    path("leaderboard/today/", views.LeaderboardTodayView.as_view()),
     path("stats/me/", views.MyStatsView.as_view()),
     path("activity/", views.ActivityView.as_view()),
     path("activity/seen/", views.ActivitySeenView.as_view()),
     path("questions/<int:pk>/answer/", views.AnswerQuestionView.as_view()),
     path("users/<str:username>/posts/", views.UserPostsView.as_view()),
     path("users/<str:username>/stats/", views.UserStatsView.as_view()),
+    path("users/<str:username>/growth/", views.UserGrowthView.as_view()),
 ] + router.urls

@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import Avatar from '../components/Avatar.jsx';
+import HeroSlider from '../components/HeroSlider.jsx';
+import LeaderboardSlide from '../components/Leaderboard.jsx';
 import { useApp } from '../components/Layout.jsx';
 import PostCard from '../components/PostCard.jsx';
 import { DOMAINS, DOMAIN_KEYS, reducedMotion } from '../constants.jsx';
@@ -73,27 +75,30 @@ export default function Feed() {
 
   return (
     <>
-      <section className="hero">
-        <span className="orb o1" /><span className="orb o2" /><span className="orb o3" />
-        <span className="eyebrow live">{today()} · live</span>
-        <h1>People getting <em>better</em>, on purpose.</h1>
-        <p>Every post is a before and after from someone you follow. No highlights, only progress.</p>
-        <div className="pulse">
-          <div className="big"><CountUp to={pulse?.people_today || 0} /><small>people logged growth today</small></div>
-          <div>
-            <div className="stack">
-              <i style={{ flex: by.physical || 0.0001, background: 'var(--physical)' }} />
-              <i style={{ flex: by.academic || 0.0001, background: 'var(--academic)' }} />
-              <i style={{ flex: by.social || 0.0001, background: 'var(--social)' }} />
-            </div>
-            <div className="stack-legend">
-              <span><i style={{ background: 'var(--physical)' }} />Physical <b>{by.physical}</b></span>
-              <span><i style={{ background: 'var(--academic)' }} />Academic <b>{by.academic}</b></span>
-              <span><i style={{ background: 'var(--social)' }} />Social <b>{by.social}</b></span>
+      <HeroSlider label="Today on Real Social">
+        <section className="hero">
+          <span className="orb o1" /><span className="orb o2" /><span className="orb o3" />
+          <span className="eyebrow live">{today()} · live</span>
+          <h1>People getting <em>better</em>, on purpose.</h1>
+          <p>Every post is a before and after from someone you follow. No highlights, only progress.</p>
+          <div className="pulse">
+            <div className="big"><CountUp to={pulse?.people_today || 0} /><small>people logged growth today</small></div>
+            <div>
+              <div className="stack">
+                <i style={{ flex: by.physical || 0.0001, background: 'var(--physical)' }} />
+                <i style={{ flex: by.academic || 0.0001, background: 'var(--academic)' }} />
+                <i style={{ flex: by.social || 0.0001, background: 'var(--social)' }} />
+              </div>
+              <div className="stack-legend">
+                <span><i style={{ background: 'var(--physical)' }} />Physical <b>{by.physical}</b></span>
+                <span><i style={{ background: 'var(--academic)' }} />Academic <b>{by.academic}</b></span>
+                <span><i style={{ background: 'var(--social)' }} />Social <b>{by.social}</b></span>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+        <LeaderboardSlide version={version} onPost={openComposer} />
+      </HeroSlider>
 
       <section className="feed-head">
         {home?.circle?.length > 0 && (

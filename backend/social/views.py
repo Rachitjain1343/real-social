@@ -192,11 +192,29 @@ class UserStatsView(APIView):
         return Response(stats.user_stats(get_object_or_404(User, username=username.lower())))
 
 
+class UserGrowthView(APIView):
+    """GET /api/users/<username>/growth/?period=day|week|month → points per period and domain."""
+
+    def get(self, request, username):
+        period = request.query_params.get("period", "week")
+        if period not in stats.GROWTH_PERIODS:
+            raise ValidationError({"period": "Use day, week or month."})
+        user = get_object_or_404(User, username=username.lower(), is_active=True)
+        return Response(stats.growth_series(user, period))
+
+
 class HomeView(APIView):
     """Everything the feed's header needs: platform pulse and your circle's streaks."""
 
     def get(self, request):
         return Response({"pulse": stats.pulse(), "circle": stats.circle(request.user)})
+
+
+class LeaderboardTodayView(APIView):
+    """GET /api/leaderboard/today/ → today's top 3 growers and your own rank."""
+
+    def get(self, request):
+        return Response(stats.leaderboard_today(request.user))
 
 
 class ActivityView(APIView):

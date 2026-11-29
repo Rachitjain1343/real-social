@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, firstError, setTokens } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import Avatar from '../components/Avatar.jsx';
+import GrowthChart from '../components/GrowthChart.jsx';
 import { useApp } from '../components/Layout.jsx';
 import { DOMAINS, DOMAIN_KEYS, timeAgo } from '../constants.jsx';
 import { shrinkImage } from '../images.js';
@@ -96,6 +97,7 @@ export default function Profile() {
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
+    if (filter === 'growth') return; // the chart loads its own data
     const q = filter === 'all' ? '' : `?domain=${filter}`;
     api(`/users/${user.username}/posts/${q}`).then(d => setPosts(d.results)).catch(e => toast(e.message));
   }, [user.username, filter, version, toast]);
@@ -159,7 +161,9 @@ export default function Profile() {
 
       <nav className="mp-tabs" aria-label="Filter my entries">
         {['all', ...DOMAIN_KEYS].map(k => <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)}>{k === 'all' ? 'All' : DOMAINS[k].name}</button>)}
+        <button className="mp-tab-growth" aria-pressed={filter === 'growth'} onClick={() => setFilter('growth')}>Growth</button>
       </nav>
+      {filter === 'growth' ? <GrowthChart username={user.username} /> : (
       <ul className="mp-list">
         {posts.length ? posts.map(p => (
           <li key={p.id} className={`d-${p.domain}`}>
@@ -179,6 +183,7 @@ export default function Profile() {
           </li>
         )) : <li className="mp-empty">Nothing here yet.</li>}
       </ul>
+      )}
     </div>
   );
 }

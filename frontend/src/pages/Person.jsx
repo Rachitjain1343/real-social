@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import Avatar from '../components/Avatar.jsx';
 import FollowButton from '../components/FollowButton.jsx';
+import GrowthChart from '../components/GrowthChart.jsx';
 import PostCard from '../components/PostCard.jsx';
 import { DOMAINS, DOMAIN_KEYS } from '../constants.jsx';
 
@@ -12,9 +13,10 @@ export default function Person() {
   const [posts, setPosts] = useState([]);
   const [counts, setCounts] = useState({});
   const [missing, setMissing] = useState(false);
+  const [tab, setTab] = useState('entries');
 
   useEffect(() => {
-    setU(null); setMissing(false);
+    setU(null); setMissing(false); setTab('entries');
     api(`/users/${username}/`).then(setU).catch(() => setMissing(true));
     api(`/users/${username}/posts/`).then(d => { setPosts(d.results); setCounts(d.domain_counts); }).catch(() => {});
   }, [username]);
@@ -50,11 +52,17 @@ export default function Person() {
           </div>
         ))}
       </section>
+      <nav className="mp-tabs" aria-label="Show">
+        <button aria-pressed={tab === 'entries'} onClick={() => setTab('entries')}>Entries</button>
+        <button className="mp-tab-growth" aria-pressed={tab === 'growth'} onClick={() => setTab('growth')}>Growth</button>
+      </nav>
+      {tab === 'growth' ? <GrowthChart username={u.username} /> : <>
       {!u.is_following && <p className="note">You're not following {u.full_name.split(' ')[0]} yet, so these posts don't appear in your feed.</p>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
         {posts.map(p => <PostCard key={p.id} post={p} />)}
         {posts.length === 0 && <p className="empty">No entries yet.</p>}
       </div>
+      </>}
     </div>
   );
 }
