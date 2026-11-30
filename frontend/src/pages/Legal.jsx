@@ -3,11 +3,13 @@ import { useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { fillDetails } from '../legal/details.js';
 import privacyMd from '../legal/privacy.md?raw';
+import programTermsMd from '../legal/program-terms.md?raw';
 import termsMd from '../legal/terms.md?raw';
 
 const PAGES = {
   privacy: { title: 'Privacy Policy', md: privacyMd },
   terms: { title: 'Terms of Service', md: termsMd },
+  'program-terms': { title: 'Accelerator Program Terms', md: programTermsMd },
 };
 
 // Public page (no login needed) showing the Privacy Policy or Terms of Service.

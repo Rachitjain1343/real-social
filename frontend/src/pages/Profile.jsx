@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, firstError, setTokens } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import Avatar from '../components/Avatar.jsx';
@@ -91,7 +91,9 @@ export default function Profile() {
   const toast = useToast();
   const nav = useNavigate();
   const [posts, setPosts] = useState([]);
-  const [filter, setFilter] = useState('all');
+  const [params] = useSearchParams();
+  // /profile?tab=growth opens the Growth chart directly (linked from the Accelerator program)
+  const [filter, setFilter] = useState(() => (params.get('tab') === 'growth' ? 'growth' : 'all'));
   const [open, setOpen] = useState(null);
   const [editing, setEditing] = useState(false);
   const [uploading, setUploading] = useState(false);

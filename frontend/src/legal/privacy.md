@@ -19,6 +19,7 @@ Real Social ("Real Social", "we", "us") is a social platform at realsocial.co.in
 | Before and after photos on posts | If you add them | No |
 | Reactions ("Inspired", "I'll try this"), follows, "Ask how" questions and your answers to them | When you use these features | No |
 | Reports about posts, with an optional reason | If you report a post | No |
+| Accelerator program answers: name, WhatsApp number, email, age, city, college, year, field, and questions about your studies, friendships, family time, social media use, sport, exercise, sleep, energy and goals, and the UPI transaction ID of your program payment (we never see your bank or card details) | Only if you join the Accelerator program | No, joining is optional |
 
 ### Data from Google Sign-In
 
@@ -42,7 +43,7 @@ Real Social is designed for sharing growth in the open, so most of what you post
 - Your posts, including before/after photos and progress charts, and your progress stats (level, streak, balance).
 - Your reactions, follows, and the "Ask how" questions you ask and answers you give, which can show your name and username.
 
-Other users **cannot** see your email address, your password, or the reports you make.
+Other users **cannot** see your email address, your password, the reports you make, or your Accelerator program answers. Your Accelerator answers are seen only by you and the Real Social team. If you join the program's WhatsApp group, other members of that group can see your name and phone number, as in any WhatsApp group.
 
 Today, people who are not logged in cannot see profiles or posts inside the app. Photos are stored with our image provider at web addresses that are hard to guess, but anyone who has the exact link to a photo can open it. Please do not post anything you would not want others to see.
 
@@ -56,10 +57,11 @@ We use your personal data only to:
 2. Show your profile and posts to other users and show you a feed of people you follow.
 3. Calculate your progress stats, levels and streaks.
 4. Send you service emails, such as password reset links. We do not send marketing emails.
-5. Keep Real Social safe: preventing spam and abuse (for example, limiting how many requests or uploads can be made), reviewing reports, and removing content or accounts that break our Terms.
-6. Fix bugs and improve the service.
-7. Understand how Real Social is used, using **aggregate** statistics (for example, how many posts are made in each growth area each week). These reports do not identify individual people.
-8. Meet our legal obligations.
+5. If you join the Accelerator program: prepare your personal digital workbook and send it to you by email or WhatsApp, plan your program, add you to its WhatsApp group and contact you about it.
+6. Keep Real Social safe: preventing spam and abuse (for example, limiting how many requests or uploads can be made), reviewing reports, and removing content or accounts that break our Terms.
+7. Fix bugs and improve the service.
+8. Understand how Real Social is used, using **aggregate** statistics (for example, how many posts are made in each growth area each week). These reports do not identify individual people.
+9. Meet our legal obligations.
 
 ## 4. Consent
 
@@ -84,6 +86,7 @@ We may also disclose data if Indian law requires it (for example, a valid court 
 ## 6. How long we keep data
 
 - **Account and posts:** for as long as your account exists.
+- **Accelerator program answers:** until you leave the program (Accelerator → Leave and delete my answers) or delete your account; then they are deleted straight away.
 - **Deleted posts:** removed from our database, and their photos removed from our image provider, straight away when you delete them.
 - **Deleted accounts:** when you delete your account, your profile, posts, photos, reactions, questions and follows are deleted straight away, except anything we must keep by law.
 - **Inactive accounts:** if an account has not been used for 3 years, we may email you and delete the account if you do not log in again.

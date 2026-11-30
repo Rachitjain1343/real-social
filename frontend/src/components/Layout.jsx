@@ -73,6 +73,8 @@ export default function Layout() {
             <button type="button" onClick={openComposer}><ICON.create />Create</button>
             <NavLink to="/activity"><span className="ic"><ICON.activity />{badge}</span>Activity</NavLink>
             <NavLink to="/profile"><ICON.profile />Profile</NavLink>
+            <NavLink to="/accelerator"><ICON.rocket />Growth accelerator</NavLink>
+            <NavLink to="/program"><ICON.bolt />Accelerator program</NavLink>
           </nav>
           <p className="rail-note">Only progress gets posted here. No selfies, no hauls, no hot takes. Every entry says what changed and what it took.</p>
           <LegalLinks />
@@ -92,6 +94,7 @@ export default function Layout() {
         <NavLink to="/search"><ICON.search />Search</NavLink>
         <button type="button" className="tab-create" onClick={openComposer}><ICON.create />Create</button>
         <NavLink to="/activity"><span className="ic"><ICON.activity />{badge}</span>Activity</NavLink>
+        <NavLink to="/accelerator"><ICON.rocket />Grow</NavLink>
         <NavLink to="/profile"><Avatar user={user} className="tab-av avatar" />Profile</NavLink>
       </nav>
 

@@ -68,3 +68,105 @@ class Report(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["post", "reporter"], name="one_report_per_person")]
+
+
+class Resource(models.Model):
+    """A "Growth accelerator" resource: something that helps people grow in a domain.
+
+    Only staff add these, in the admin panel. Online resources (courses, lectures,
+    videos) leave the location fields empty; places (turfs, gyms, cafes) fill in a
+    city and, for "near you" sorting, map coordinates.
+    """
+
+    KIND_CHOICES = [
+        ("Learn online", [("course", "Course"), ("lecture", "Lecture"), ("video", "Video / playlist"),
+                          ("article", "Article / guide"), ("book", "Book")]),
+        ("Places & people", [("turf", "Turf / ground"), ("gym", "Gym"), ("trainer", "Trainer / coach"),
+                             ("class", "Class / studio"), ("cafe", "Cafe"), ("club", "Club / community"),
+                             ("event", "Event / meetup")]),
+        ("Other", [("other", "Other")]),
+    ]
+
+    domain = models.CharField(max_length=10, choices=DOMAIN_CHOICES, db_index=True)
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES)
+    title = models.CharField(max_length=120)
+    provider = models.CharField(max_length=80, blank=True, help_text='e.g. "Harvard (CS50)", "Stanford Online", the venue name')
+    description = models.CharField(max_length=300, blank=True)
+    url = models.URLField(max_length=500, help_text="Where the Open button goes: the course page, video, or the place on Google Maps")
+    is_free = models.BooleanField(default=True)
+    city = models.CharField(max_length=60, blank=True, help_text="Leave empty for online resources")
+    address = models.CharField(max_length=200, blank=True)
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True,
+                                   help_text="For 'near you'. In Google Maps, right-click the place and click the numbers to copy them.")
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    is_active = models.BooleanField(default=True, help_text="Untick to hide it without deleting it")
+    order = models.PositiveIntegerField(default=0, help_text="Lower numbers show first")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["order", "title"]
+
+    def __str__(self):
+        return f"{self.get_domain_display()} · {self.title}"
+
+    @property
+    def is_place(self):
+        return bool(self.city or self.latitude is not None)
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValidationError("Fill in both latitude and longitude, or neither.")
+        if self.latitude is not None and not (-90 <= self.latitude <= 90 and -180 <= self.longitude <= 180):
+            raise ValidationError("Those coordinates are out of range.")
+
+
+class AcceleratorApplication(models.Model):
+    """A person's application to the Accelerator personal program.
+
+    All answers live in `answers` (validated against social/program.py). A few
+    are copied into their own columns so the admin list can filter and sort.
+    Private: only the person and staff can see it. Deleted with the account.
+    """
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="accelerator")
+    answers = models.JSONField()
+    full_name = models.CharField(max_length=80)
+    whatsapp = models.CharField(max_length=20)
+    email = models.EmailField()
+    age = models.PositiveSmallIntegerField()
+    city = models.CharField(max_length=60)
+    college = models.CharField(max_length=120)
+    year = models.CharField(max_length=10)
+    field = models.CharField(max_length=80)
+    focus_area = models.CharField(max_length=10)
+    commitment = models.PositiveSmallIntegerField()
+    guardian_ok = models.BooleanField(default=False, help_text="Under 18: confirmed a parent or guardian knows")
+    # Payment (UPI QR, checked by hand): the member enters their UPI transaction ID,
+    # staff check it in the bank app and confirm it in the admin panel.
+    payment_reference = models.CharField(max_length=30, blank=True, help_text="UPI transaction ID (UTR) the member entered")
+    payment_submitted_at = models.DateTimeField(null=True, blank=True)
+    payment_confirmed_at = models.DateTimeField(null=True, blank=True, help_text="When you confirmed the payment arrived")
+    workbook_sent_at = models.DateTimeField(null=True, blank=True, help_text="When you sent this person their digital workbook")
+
+    @property
+    def payment_status(self):
+        if self.payment_confirmed_at:
+            return "confirmed"
+        return "submitted" if self.payment_reference else "pending"
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Accelerator application"
+
+    def __str__(self):
+        return f"{self.full_name} ({self.college}, {self.year})"
+
+    COPIED = ["full_name", "whatsapp", "email", "age", "city", "college", "year", "field", "focus_area", "commitment"]
+
+    def set_answers(self, answers: dict):
+        self.answers = answers
+        for f in self.COPIED:
+            setattr(self, f, answers[f])

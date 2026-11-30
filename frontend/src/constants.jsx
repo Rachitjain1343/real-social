@@ -18,6 +18,8 @@ export const ICON = {
   create: () => svg({ strokeWidth: 1.9 }, <><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><path d="M12 8v8M8 12h8" /></>),
   activity: () => svg({ strokeWidth: 1.9 }, <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" />),
   profile: () => svg({ strokeWidth: 1.9 }, <><circle cx="12" cy="8" r="4" /><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" /></>),
+  bolt: () => svg({ strokeWidth: 1.9 }, <path d="M13 3L5 13.5h6L10 21l8-10.5h-6z" />),
+  rocket: () => svg({ strokeWidth: 1.9 }, <><path d="M14 4c3-1 5.5-.5 6 0 .5.5 1 3 0 6l-6 6-6-6z" /><path d="M8 10l-3.5.5L3 13l4 1M14 16l-.5 3.5L11 21l-1-4" /><circle cx="15" cy="9" r="1.6" /><path d="M5.5 18.5c-.5-1.5 0-3 1.5-3.5" /></>),
   camera: () => svg({ strokeWidth: 1.8 }, <><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></>),
 };
 

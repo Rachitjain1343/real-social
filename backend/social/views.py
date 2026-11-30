@@ -1,3 +1,6 @@
+import math
+import re
+
 from django.db.models import Count, Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -8,11 +11,12 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.models import Follow, User
+from accounts.models import DOMAIN_CHOICES, Follow, User
 
 from . import stats
 from .activity import activity_for
-from .models import Post, Question, Reaction, Report
+from . import program
+from .models import AcceleratorApplication, Post, Question, Reaction, Report, Resource
 from .serializers import PostSerializer, QuestionSerializer
 from .storage import delete_image, upload_image
 
@@ -208,6 +212,128 @@ class HomeView(APIView):
 
     def get(self, request):
         return Response({"pulse": stats.pulse(), "circle": stats.circle(request.user)})
+
+
+def _distance_km(lat1, lng1, lat2, lng2):
+    """Great-circle distance (haversine), in km."""
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp, dl = math.radians(lat2 - lat1), math.radians(lng2 - lng1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.asin(math.sqrt(a))
+
+
+class ResourcesView(APIView):
+    """GET /api/resources/?domain=physical[&city=Indore][&lat=..&lng=..]
+
+    Growth accelerator resources (added by staff in the admin panel). With lat/lng,
+    places are sorted nearest first with their distance; the location is only used
+    for this response and never stored.
+    """
+
+    def get(self, request):
+        domain = request.query_params.get("domain", "")
+        if domain not in dict(DOMAIN_CHOICES):
+            raise ValidationError({"domain": "Use physical, academic or social."})
+        qs = Resource.objects.filter(is_active=True, domain=domain)
+        cities = sorted({c for c in qs.exclude(city="").values_list("city", flat=True)})
+        city = request.query_params.get("city", "").strip()
+        if city:
+            qs = qs.filter(Q(city__iexact=city) | Q(city=""))
+
+        here = None
+        try:
+            lat, lng = float(request.query_params["lat"]), float(request.query_params["lng"])
+            if -90 <= lat <= 90 and -180 <= lng <= 180:
+                here = (lat, lng)
+        except (KeyError, ValueError):
+            pass
+
+        items = []
+        for r in qs:
+            dist = None
+            if here and r.latitude is not None:
+                dist = round(_distance_km(here[0], here[1], float(r.latitude), float(r.longitude)), 1)
+            items.append({
+                "id": r.id, "kind": r.kind, "kind_label": r.get_kind_display(), "title": r.title,
+                "provider": r.provider, "description": r.description, "url": r.url, "is_free": r.is_free,
+                "city": r.city, "address": r.address, "is_place": r.is_place, "distance_km": dist,
+            })
+        if here:  # nearest places first, then places without coordinates, then online resources
+            items.sort(key=lambda i: (not i["is_place"], i["distance_km"] is None, i["distance_km"] or 0))
+        return Response({"domain": domain, "cities": cities, "results": items})
+
+
+class AcceleratorView(APIView):
+    """The Accelerator personal program, for the logged-in user only.
+
+    GET     questions + your application (or null)
+    PUT     join, or update your answers   {"answers": {...}, "consent": true, "guardian_ok": bool}
+    DELETE  withdraw (deletes your answers)
+    """
+
+    def get(self, request):
+        app = AcceleratorApplication.objects.filter(user=request.user).first()
+        return Response({
+            "sections": program.SECTIONS,
+            "application": None if app is None else {
+                "answers": app.answers, "guardian_ok": app.guardian_ok,
+                "joined_at": app.created_at, "updated_at": app.updated_at, "workbook_sent_at": app.workbook_sent_at,
+                "payment_status": app.payment_status, "payment_reference": app.payment_reference,
+                "payment_submitted_at": app.payment_submitted_at, "payment_confirmed_at": app.payment_confirmed_at,
+            },
+            "prefill": {"full_name": request.user.full_name, "email": request.user.email},
+        })
+
+    def put(self, request):
+        data = request.data if isinstance(request.data, dict) else {}
+        answers, errors = program.clean_answers(data.get("answers") if isinstance(data.get("answers"), dict) else {})
+        if data.get("consent") is not True:
+            errors["consent"] = "Please agree so we can run your program."
+        guardian_ok = data.get("guardian_ok") is True
+        if "age" in answers and answers["age"] < 18 and not guardian_ok:
+            errors["guardian_ok"] = "If you are under 18, please confirm a parent or guardian knows you are joining."
+        if errors:
+            return Response({"detail": "Some answers need a look.", "errors": errors}, status=status.HTTP_400_BAD_REQUEST)
+        app = AcceleratorApplication.objects.filter(user=request.user).first() or AcceleratorApplication(user=request.user)
+        created = app.pk is None
+        app.set_answers(answers)
+        app.guardian_ok = guardian_ok
+        app.save()
+        return Response({"joined_at": app.created_at, "updated_at": app.updated_at, "created": created},
+                        status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
+    def delete(self, request):
+        AcceleratorApplication.objects.filter(user=request.user).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class AcceleratorPaymentView(APIView):
+    """POST /api/accelerator/payment/  {"reference": "<UPI transaction ID>"}
+
+    The member tells us they paid. Staff then check the bank app and confirm it in
+    the admin panel. Once confirmed, the reference can no longer be changed here.
+    """
+
+    throttle_scope = "auth"
+
+    def post(self, request):
+        app = AcceleratorApplication.objects.filter(user=request.user).first()
+        if app is None:
+            return Response({"detail": "Fill in the form first."}, status=status.HTTP_400_BAD_REQUEST)
+        if app.payment_confirmed_at:
+            return Response({"detail": "Your payment is already confirmed."}, status=status.HTTP_400_BAD_REQUEST)
+        ref = re.sub(r"[\s\-]", "", str(request.data.get("reference", ""))).upper()
+        if not re.fullmatch(r"[A-Z0-9]{8,30}", ref):
+            return Response({"errors": {"reference": "Enter the UPI transaction ID (UTR) from your payment app, usually 12 digits."}},
+                            status=status.HTTP_400_BAD_REQUEST)
+        if AcceleratorApplication.objects.filter(payment_reference=ref).exclude(pk=app.pk).exists():
+            return Response({"errors": {"reference": "This transaction ID was already used. Check the number, or contact us."}},
+                            status=status.HTTP_400_BAD_REQUEST)
+        app.payment_reference = ref
+        app.payment_submitted_at = timezone.now()
+        app.save(update_fields=["payment_reference", "payment_submitted_at", "updated_at"])
+        return Response({"payment_status": app.payment_status, "payment_reference": ref})
 
 
 class LeaderboardTodayView(APIView):

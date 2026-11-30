@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Post, Question, Reaction, Report
+from .models import AcceleratorApplication, Post, Question, Reaction, Report, Resource
 
 
 @admin.register(Post)
@@ -17,6 +17,156 @@ class ReportAdmin(admin.ModelAdmin):
     list_filter = ("resolved",)
     list_editable = ("resolved",)
     raw_id_fields = ("post", "reporter")
+
+
+@admin.register(Resource)
+class ResourceAdmin(admin.ModelAdmin):
+    """Growth accelerator resources. Only staff can add them; users only see active ones."""
+
+    list_display = ("title", "domain", "kind", "provider", "city", "is_free", "is_active", "order")
+    list_filter = ("domain", "kind", "is_active", "is_free", "city")
+    list_editable = ("is_active", "order")
+    search_fields = ("title", "provider", "description", "city")
+    fieldsets = (
+        (None, {"fields": ("domain", "kind", "title", "provider", "description", "url", "is_free")}),
+        ("Place (leave empty for online resources)", {"fields": ("city", "address", ("latitude", "longitude"))}),
+        ("Display", {"fields": ("is_active", "order")}),
+    )
+
+
+def _answer_text(q, v):
+    if v is None or v == "" or v == []:
+        return "—"
+    if q["type"] == "sport":
+        return f"Yes: {v['which']}" if v.get("plays") else "No"
+    if q["type"] in ("multi", "goals"):
+        return "; ".join(v)
+    if q["type"] == "scale":
+        return f"{v} / {q['max']}"
+    return str(v)
+
+
+@admin.action(description="Export selected to CSV")
+def export_csv(modeladmin, request, queryset):
+    import csv
+    from django.http import HttpResponse
+
+    from .program import QUESTIONS
+    resp = HttpResponse(content_type="text/csv; charset=utf-8")
+    resp["Content-Disposition"] = 'attachment; filename="accelerator-applications.csv"'
+    resp.write("﻿")  # so Excel reads the Indian characters correctly
+    w = csv.writer(resp)
+    w.writerow(["username", "joined", "payment", "payment_reference", "payment_confirmed", "workbook_sent", "guardian_ok"]
+               + [q["label"] for q in QUESTIONS.values()])
+    for app in queryset.select_related("user"):
+        w.writerow([app.user.username, app.created_at.strftime("%Y-%m-%d"), app.payment_status, app.payment_reference,
+                    app.payment_confirmed_at.strftime("%Y-%m-%d") if app.payment_confirmed_at else "",
+                    app.workbook_sent_at.strftime("%Y-%m-%d") if app.workbook_sent_at else "", app.guardian_ok]
+                   + [_answer_text(q, app.answers.get(k)) for k, q in QUESTIONS.items()])
+    return resp
+
+
+class WorkbookSentFilter(admin.SimpleListFilter):
+    title = "workbook"
+    parameter_name = "workbook"
+
+    def lookups(self, request, model_admin):
+        return [("pending", "Not sent yet"), ("sent", "Sent")]
+
+    def queryset(self, request, queryset):
+        if self.value() == "pending":
+            return queryset.filter(workbook_sent_at__isnull=True)
+        if self.value() == "sent":
+            return queryset.filter(workbook_sent_at__isnull=False)
+        return queryset
+
+
+class PaymentFilter(admin.SimpleListFilter):
+    title = "payment"
+    parameter_name = "payment"
+
+    def lookups(self, request, model_admin):
+        return [("pending", "Waiting for payment"), ("submitted", "Paid, needs checking"), ("confirmed", "Confirmed")]
+
+    def queryset(self, request, queryset):
+        if self.value() == "pending":
+            return queryset.filter(payment_confirmed_at__isnull=True, payment_reference="")
+        if self.value() == "submitted":
+            return queryset.filter(payment_confirmed_at__isnull=True).exclude(payment_reference="")
+        if self.value() == "confirmed":
+            return queryset.filter(payment_confirmed_at__isnull=False)
+        return queryset
+
+
+@admin.action(description="Mark payment confirmed (checked in bank app)")
+def mark_payment_confirmed(modeladmin, request, queryset):
+    from django.utils import timezone
+    n = queryset.filter(payment_confirmed_at__isnull=True).update(payment_confirmed_at=timezone.now())
+    modeladmin.message_user(request, f"Confirmed {n} payment(s).")
+
+
+@admin.action(description="Undo payment confirmation")
+def unmark_payment_confirmed(modeladmin, request, queryset):
+    n = queryset.update(payment_confirmed_at=None)
+    modeladmin.message_user(request, f"Removed confirmation from {n} payment(s).")
+
+
+@admin.action(description="Mark workbook as sent (today)")
+def mark_workbook_sent(modeladmin, request, queryset):
+    from django.contrib import messages
+    from django.utils import timezone
+    unpaid = queryset.filter(payment_confirmed_at__isnull=True).count()
+    n = queryset.filter(workbook_sent_at__isnull=True, payment_confirmed_at__isnull=False).update(workbook_sent_at=timezone.now())
+    modeladmin.message_user(request, f"Marked {n} workbook(s) as sent.")
+    if unpaid:
+        modeladmin.message_user(request, f"Skipped {unpaid}: payment not confirmed yet.", level=messages.WARNING)
+
+
+@admin.action(description="Mark workbook as not sent")
+def mark_workbook_not_sent(modeladmin, request, queryset):
+    n = queryset.update(workbook_sent_at=None)
+    modeladmin.message_user(request, f"Marked {n} workbook(s) as not sent.")
+
+
+@admin.register(AcceleratorApplication)
+class AcceleratorApplicationAdmin(admin.ModelAdmin):
+    """Applications to the Accelerator program. Private data: staff only."""
+
+    list_display = ("full_name", "college", "year", "city", "focus_area", "whatsapp", "payment", "payment_reference", "workbook_sent", "created_at")
+    list_filter = (PaymentFilter, WorkbookSentFilter, "focus_area", "year", "city", "created_at")
+    search_fields = ("full_name", "college", "field", "city", "email", "whatsapp", "payment_reference", "user__username")
+    ordering = ("-created_at",)
+    date_hierarchy = "created_at"
+    actions = [mark_payment_confirmed, unmark_payment_confirmed, mark_workbook_sent, mark_workbook_not_sent, export_csv]
+    readonly_fields = ("user", "created_at", "updated_at", "guardian_ok", "payment_reference", "payment_submitted_at",
+                       "payment_confirmed_at", "workbook_sent_at", "all_answers")
+    fields = readonly_fields
+
+    @admin.display(description="Payment", ordering="payment_confirmed_at")
+    def payment(self, obj):
+        return {"confirmed": "\u2705 Confirmed", "submitted": "\U0001F553 Check UTR", "pending": "\u2014 Not paid"}[obj.payment_status]
+
+    @admin.display(description="Workbook", boolean=True, ordering="workbook_sent_at")
+    def workbook_sent(self, obj):
+        return obj.workbook_sent_at is not None
+
+    def has_add_permission(self, request):
+        return False  # people apply in the app
+
+    def has_change_permission(self, request, obj=None):
+        return False  # answers belong to the applicant; staff can view, export or delete
+
+    @admin.display(description="Answers")
+    def all_answers(self, obj):
+        from django.utils.html import format_html, format_html_join
+
+        from .program import SECTIONS
+        parts = []
+        for s in SECTIONS:
+            rows = format_html_join("", '<tr><th style="text-align:left;padding:4px 12px 4px 0;font-weight:500">{}</th><td style="padding:4px 0">{}</td></tr>',
+                                    ((q["label"], _answer_text(q, obj.answers.get(q["key"]))) for q in s["questions"]))
+            parts.append(format_html('<h3 style="margin:14px 0 4px">{}</h3><table>{}</table>', s["title"], rows))
+        return format_html_join("", "{}", ((p,) for p in parts))
 
 
 admin.site.register(Reaction)
