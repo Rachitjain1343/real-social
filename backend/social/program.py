@@ -21,7 +21,7 @@ AREAS = ["Academic", "Social", "Physical"]
 SECTIONS = [
     {"key": "about", "title": "About you", "questions": [
         {"key": "full_name", "label": "Full name", "type": "text", "max_length": 80},
-        {"key": "whatsapp", "label": "WhatsApp number", "help": "For the program's WhatsApp group.", "type": "tel"},
+        {"key": "whatsapp", "label": "WhatsApp number", "help": "We send your workbook here.", "type": "tel"},
         {"key": "email", "label": "Email", "type": "email"},
         {"key": "age", "label": "Age", "type": "number", "min": 10, "max": 100},
         {"key": "city", "label": "City", "type": "text", "max_length": 60},

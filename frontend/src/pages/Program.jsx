@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useApp } from '../components/Layout.jsx';
 import { api, firstError } from '../api.js';
 import { ICON } from '../constants.jsx';
@@ -135,7 +135,7 @@ function PaymentBox({ app, onDone }) {
   return (
     <section className="pg-pay" aria-label="Payment">
       <h2>Almost done: complete your payment</h2>
-      <p className="hint">Your personal digital workbook is made after your payment is confirmed. By paying you agree to the <Link to="/program-terms" target="_blank">Accelerator program terms</Link> (one-time fee, non-refundable).</p>
+      <p className="hint">Your personal digital workbook is made after your payment is confirmed. By paying you agree to the <Link to="/program-terms" target="_blank">Accelerator program terms</Link> (₹99 per month, non-refundable).</p>
       <div className="pg-pay-body">
         <div className="pg-qr">
           {PAYMENT.qrImage
@@ -147,8 +147,10 @@ function PaymentBox({ app, onDone }) {
           <li>Scan the QR with any UPI app (GPay, PhonePe, Paytm…) and pay <b>{PAYMENT.amount || 'the program fee'}</b>{PAYMENT.payeeName ? ` to ${PAYMENT.payeeName}` : ''}.</li>
           <li>Copy the <b>UPI transaction ID</b> (UTR, usually 12 digits) from the payment receipt.</li>
           <li>Paste it below and tap <b>I've paid</b>.</li>
+          <li>Once your payment is verified, you'll get your personal digital workbook on WhatsApp at <b>{app.answers.whatsapp}</b> or by email at <b>{app.answers.email}</b>.</li>
         </ol>
       </div>
+      <p className="pg-monthly"><b>{PAYMENT.amount} per month.</b> After each month, fill in the form again, share how you've improved, and pay for the next month to get a new workbook built on your progress.</p>
       <form className="pg-pay-form" onSubmit={submit} noValidate>
         <label htmlFor="utr" className="pg-label">UPI transaction ID (UTR)</label>
         <div className="pg-pay-row">
@@ -174,11 +176,13 @@ export default function Program() {
   const [guardian, setGuardian] = useState(false);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
+  const [params, setParams] = useSearchParams();
 
   const load = () => api('/accelerator/').then(d => {
     setData(d);
     if (d.application) { setMode('joined'); setAnswers(d.application.answers); setGuardian(d.application.guardian_ok); }
-    else { setMode('intro'); setAnswers({ ...EMPTY, ...d.prefill }); }
+    else { setMode(params.get('start') ? 'form' : 'intro'); setAnswers({ ...EMPTY, ...d.prefill }); }
+    if (params.get('start')) setParams({}, { replace: true });
   }).catch(e => setLoadErr(e.message));
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -235,14 +239,15 @@ export default function Program() {
         <span className="orb o1" /><span className="orb o2" /><span className="orb o3" />
         <span className="eyebrow">Personal program</span>
         <h1>The <em>Accelerator</em> program.</h1>
-        <p>A personal program to help you grow in your studies, your friendships and your health, with a group of people doing the same.</p>
+        <p>A personal program to help you grow in your studies, your friendships and your health.</p>
         <ul className="pg-points">
           <li><ICON.academic />A plan built around your college, goals and time</li>
-          <li><ICON.social />A WhatsApp group of like-minded people</li>
+          <li><ICON.social />Ideas to build better friendships and meet like-minded people</li>
           <li><ICON.physical />Nudges to stay active and keep your energy up</li>
+          <li><ICON.activity />Every month: share your progress, get a new workbook</li>
         </ul>
         <button className="btn-primary pg-join" onClick={() => { setMode('form'); setStep(0); top(); }}>Join the Accelerator program <ICON.arrow /></button>
-        <span className="pg-time">{PAYMENT.amount ? `${PAYMENT.amount} one-time · ` : ''}30-day program · 29 short questions, about 5 minutes · <Link to="/program-terms">Program terms</Link></span>
+        <span className="pg-time">{PAYMENT.amount ? `${PAYMENT.amount} per month · ` : ''}a new workbook every month · 29 short questions, about 5 minutes · <Link to="/program-terms">Program terms</Link></span>
       </section>
     </div>
   );

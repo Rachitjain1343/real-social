@@ -43,7 +43,7 @@ Real Social is designed for sharing growth in the open, so most of what you post
 - Your posts, including before/after photos and progress charts, and your progress stats (level, streak, balance).
 - Your reactions, follows, and the "Ask how" questions you ask and answers you give, which can show your name and username.
 
-Other users **cannot** see your email address, your password, the reports you make, or your Accelerator program answers. Your Accelerator answers are seen only by you and the Real Social team. If you join the program's WhatsApp group, other members of that group can see your name and phone number, as in any WhatsApp group.
+Other users **cannot** see your email address, your password, the reports you make, or your Accelerator program answers. Your Accelerator answers are seen only by you and the Real Social team.
 
 Today, people who are not logged in cannot see profiles or posts inside the app. Photos are stored with our image provider at web addresses that are hard to guess, but anyone who has the exact link to a photo can open it. Please do not post anything you would not want others to see.
 
@@ -57,7 +57,7 @@ We use your personal data only to:
 2. Show your profile and posts to other users and show you a feed of people you follow.
 3. Calculate your progress stats, levels and streaks.
 4. Send you service emails, such as password reset links. We do not send marketing emails.
-5. If you join the Accelerator program: prepare your personal digital workbook and send it to you by email or WhatsApp, plan your program, add you to its WhatsApp group and contact you about it.
+5. If you join the Accelerator program: prepare your personal digital workbook and send it to you by email or WhatsApp, plan your program and contact you about it.
 6. Keep Real Social safe: preventing spam and abuse (for example, limiting how many requests or uploads can be made), reviewing reports, and removing content or accounts that break our Terms.
 7. Fix bugs and improve the service.
 8. Understand how Real Social is used, using **aggregate** statistics (for example, how many posts are made in each growth area each week). These reports do not identify individual people.

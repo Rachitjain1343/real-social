@@ -7,7 +7,8 @@ import HeroSlider from '../components/HeroSlider.jsx';
 import LeaderboardSlide from '../components/Leaderboard.jsx';
 import { useApp } from '../components/Layout.jsx';
 import PostCard from '../components/PostCard.jsx';
-import { DOMAINS, DOMAIN_KEYS, reducedMotion } from '../constants.jsx';
+import { DOMAINS, DOMAIN_KEYS, ICON, reducedMotion } from '../constants.jsx';
+import { PAYMENT } from '../payment.js';
 import { useToast } from '../toast.jsx';
 
 const ringBg = m => { const a = m[0] * 3.6, b = a + m[1] * 3.6; return `conic-gradient(var(--physical) 0 ${a}deg, var(--academic) ${a}deg ${b}deg, var(--social) ${b}deg 360deg)`; };
@@ -36,6 +37,13 @@ export function Chips({ active, counts, onPick }) {
     </div>
   );
 }
+
+// A taste of the Accelerator form (real questions from backend/social/program.py)
+const PROMO_QUESTIONS = [
+  ['academic', ['What skill do you most want to learn in the next 3 months?', "What's your main career goal?"]],
+  ['social', ['Do you feel your friends help you grow?', 'Would you like to meet new, like-minded people?']],
+  ['physical', ['How many hours do you sleep on most nights?', "What's your fitness goal?"]],
+];
 
 const today = () => new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -76,6 +84,25 @@ export default function Feed() {
   return (
     <>
       <HeroSlider label="Today on Real Social">
+        <section className="hero promo">
+          <span className="orb o1" /><span className="orb o2" /><span className="orb o3" />
+          <span className="eyebrow">New · Accelerator program</span>
+          <h1>Grow faster, <em>with a plan.</em></h1>
+          <p>A personal monthly plan for your studies, friendships and health, in a workbook made just for you.</p>
+          <div className="promo-qs" aria-label="Some questions from the form">
+            {PROMO_QUESTIONS.map(([k, qs]) => (
+              <div key={k} className={`promo-q d-${k}`}>
+                <span className="promo-q-head"><i />{DOMAINS[k].name}</span>
+                <ul>{qs.map(q => <li key={q}>{q}</li>)}</ul>
+              </div>
+            ))}
+          </div>
+          <p className="promo-note">29 questions like these shape a workbook made only for you and your goals.</p>
+          <div className="promo-cta">
+            <Link className="btn-primary" to="/program?start=1">Join the Accelerator program <ICON.arrow /></Link>
+            <span>{PAYMENT.amount} per month · about 5 minutes</span>
+          </div>
+        </section>
         <section className="hero">
           <span className="orb o1" /><span className="orb o2" /><span className="orb o3" />
           <span className="eyebrow live">{today()} · live</span>

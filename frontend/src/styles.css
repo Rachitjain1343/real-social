@@ -759,3 +759,19 @@ textarea.pg-input { resize: vertical; }
 .pg-pay-wait svg { color: var(--warn); }
 .pg-time a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .pg-pay .hint a, .pg-consent a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Home banner: Accelerator program slide */
+.promo-cta { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: auto; }
+.promo-cta .btn-primary { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+.promo-cta .btn-primary svg { width: 18px; height: 18px; }
+.promo-cta span { font-size: 13px; color: var(--hero-muted); }
+.promo-qs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.promo-q { background: var(--glass); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; backdrop-filter: blur(6px); }
+.promo-q-head { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--hero-muted); }
+.promo-q-head i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.promo-q.d-academic { --c: var(--academic); } .promo-q.d-social { --c: var(--social); } .promo-q.d-physical { --c: var(--physical); }
+.promo-q ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.promo-q li { font-size: 13.5px; line-height: 1.35; color: var(--hero-fg); padding-left: 10px; border-left: 2px solid var(--c); }
+.hero p.promo-note { font-size: 13px; }
+@media (max-width: 640px) { .promo-qs { grid-template-columns: minmax(0, 1fr); } .promo-q li + li { display: none; } }
+.pg-monthly { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--glass); border-left: 3px solid var(--social); font-size: 14px; line-height: 1.45; }

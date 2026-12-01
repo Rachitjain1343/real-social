@@ -6,7 +6,7 @@
 // While qrImage is empty, the page shows a "QR coming soon" placeholder.
 export const PAYMENT = {
   qrImage: '/payment-qr.png',
-  amount: '₹99',        // one-time fee, see legal/program-terms.md
+  amount: '₹99',        // per month, see legal/program-terms.md
   upiId: '',            // e.g. 'realsocial@okaxis' (shown under the QR, so people can also pay by UPI ID)
   payeeName: 'Real Social',
 };
