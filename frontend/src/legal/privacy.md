@@ -19,7 +19,7 @@ Real Social ("Real Social", "we", "us") is a social platform at realsocial.co.in
 | Before and after photos on posts | If you add them | No |
 | Reactions ("Inspired", "I'll try this"), follows, "Ask how" questions and your answers to them | When you use these features | No |
 | Reports about posts, with an optional reason | If you report a post | No |
-| Accelerator program answers: name, WhatsApp number, email, age, city, college, year, field, and questions about your studies, friendships, family time, social media use, sport, exercise, sleep, energy and goals, and the UPI transaction ID of your program payment (we never see your bank or card details) | Only if you join the Accelerator program | No, joining is optional |
+| Accelerator program answers: name, WhatsApp number, email, age, city, college, year, field, and questions about your studies, friendships, family time, social media use, sport, exercise, sleep, energy and goals, the UPI transaction ID of your program payment (we never see your bank or card details), and, if you choose a printed workbook, your delivery address and pincode | Only if you join the Accelerator program | No, joining is optional |
 
 ### Data from Google Sign-In
 
@@ -57,7 +57,7 @@ We use your personal data only to:
 2. Show your profile and posts to other users and show you a feed of people you follow.
 3. Calculate your progress stats, levels and streaks.
 4. Send you service emails, such as password reset links. We do not send marketing emails.
-5. If you join the Accelerator program: prepare your personal digital workbook and send it to you by email or WhatsApp, plan your program and contact you about it.
+5. If you join the Accelerator program: prepare your personal workbook and send it to you by email or WhatsApp, or, if you choose a printed copy, have it delivered to your address; plan your program and contact you about it.
 6. Keep Real Social safe: preventing spam and abuse (for example, limiting how many requests or uploads can be made), reviewing reports, and removing content or accounts that break our Terms.
 7. Fix bugs and improve the service.
 8. Understand how Real Social is used, using **aggregate** statistics (for example, how many posts are made in each growth area each week). These reports do not identify individual people.
@@ -78,6 +78,7 @@ We do not sell or rent your data. We share it only with service providers ("data
 | Cloudinary | Stores and resizes photos | Profile and post photos | United States |
 | Brevo | Sends emails such as password resets | Your email address and the email content | European Union |
 | Google | Sign-In with Google (only if you use it) | Name, email, profile picture | Global |
+| Porter | Delivers printed Accelerator workbooks (only if you choose a printed copy) | Name, phone number, delivery address | India |
 
 Because these providers store or process data outside India, your data is transferred abroad. We only use providers in countries the Indian government has not restricted under the DPDP Act.
 

@@ -3,7 +3,7 @@
 export const LEGAL_DETAILS = {
   OPERATOR: 'Real Social (operated by an individual based in Indore, India)',
   CITY: 'Indore',                              // "courts in Indore, India"
-  UPDATED: '23 November 2026',                 // "Last updated" date on both pages
+  UPDATED: '2 December 2026',                  // "Last updated" date on both pages
 };
 
 export function fillDetails(markdown) {

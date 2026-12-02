@@ -56,12 +56,15 @@ def export_csv(modeladmin, request, queryset):
     resp["Content-Disposition"] = 'attachment; filename="accelerator-applications.csv"'
     resp.write("﻿")  # so Excel reads the Indian characters correctly
     w = csv.writer(resp)
-    w.writerow(["username", "joined", "payment", "payment_reference", "payment_confirmed", "workbook_sent", "guardian_ok"]
+    w.writerow(["username", "joined", "payment", "payment_reference", "payment_confirmed", "workbook_sent", "guardian_ok",
+                "workbook_copy", "delivery_address", "delivery_pincode", "coupon", "amount_due"]
                + [q["label"] for q in QUESTIONS.values()])
     for app in queryset.select_related("user"):
         w.writerow([app.user.username, app.created_at.strftime("%Y-%m-%d"), app.payment_status, app.payment_reference,
                     app.payment_confirmed_at.strftime("%Y-%m-%d") if app.payment_confirmed_at else "",
-                    app.workbook_sent_at.strftime("%Y-%m-%d") if app.workbook_sent_at else "", app.guardian_ok]
+                    app.workbook_sent_at.strftime("%Y-%m-%d") if app.workbook_sent_at else "", app.guardian_ok,
+                    app.get_workbook_format_display(), app.delivery_address, app.delivery_pincode,
+                    app.coupon_code, app.amount_due]
                    + [_answer_text(q, app.answers.get(k)) for k, q in QUESTIONS.items()])
     return resp
 
@@ -132,19 +135,24 @@ def mark_workbook_not_sent(modeladmin, request, queryset):
 class AcceleratorApplicationAdmin(admin.ModelAdmin):
     """Applications to the Accelerator program. Private data: staff only."""
 
-    list_display = ("full_name", "college", "year", "city", "focus_area", "whatsapp", "payment", "payment_reference", "workbook_sent", "created_at")
-    list_filter = (PaymentFilter, WorkbookSentFilter, "focus_area", "year", "city", "created_at")
+    list_display = ("full_name", "college", "year", "city", "focus_area", "whatsapp", "payment", "workbook_format", "amount", "payment_reference", "workbook_sent", "created_at")
+    list_filter = (PaymentFilter, "workbook_format", "coupon_code", WorkbookSentFilter, "focus_area", "year", "city", "created_at")
     search_fields = ("full_name", "college", "field", "city", "email", "whatsapp", "payment_reference", "user__username")
     ordering = ("-created_at",)
     date_hierarchy = "created_at"
     actions = [mark_payment_confirmed, unmark_payment_confirmed, mark_workbook_sent, mark_workbook_not_sent, export_csv]
-    readonly_fields = ("user", "created_at", "updated_at", "guardian_ok", "payment_reference", "payment_submitted_at",
+    readonly_fields = ("user", "created_at", "updated_at", "guardian_ok", "workbook_format", "delivery_address",
+                       "delivery_pincode", "amount", "coupon_code", "payment_reference", "payment_submitted_at",
                        "payment_confirmed_at", "workbook_sent_at", "all_answers")
     fields = readonly_fields
 
     @admin.display(description="Payment", ordering="payment_confirmed_at")
     def payment(self, obj):
         return {"confirmed": "\u2705 Confirmed", "submitted": "\U0001F553 Check UTR", "pending": "\u2014 Not paid"}[obj.payment_status]
+
+    @admin.display(description="Amount to check", ordering="amount_paise")
+    def amount(self, obj):
+        return obj.amount_due or "\u2014"
 
     @admin.display(description="Workbook", boolean=True, ordering="workbook_sent_at")
     def workbook_sent(self, obj):

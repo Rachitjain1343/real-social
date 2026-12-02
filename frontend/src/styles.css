@@ -909,3 +909,26 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 /* Banner slider: no rounded mask, and room for the card edge and offset shadow */
 .hero-track { border-radius: 0; }
 .hero-slide { padding: 1px 3px 3px 0; }
+
+/* Accelerator payment: digital or printed copy */
+.pg-copies { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.pg-copy-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pg-copy { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; }
+.pg-copy input { position: absolute; opacity: 0; pointer-events: none; }
+.pg-copy[data-on] { border-color: var(--edge); box-shadow: 2px 2px 0 var(--physical); }
+.pg-copy:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.pg-copy-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.pg-copy-top b { font-family: var(--display); font-size: 16px; }
+.pg-copy-price { font-family: var(--display); font-weight: 800; font-size: 20px; font-variant-numeric: tabular-nums; }
+.pg-copy-note { font-size: 13px; color: var(--muted); line-height: 1.4; }
+.pg-address { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 10px; align-items: start; }
+.pg-address textarea { resize: vertical; min-height: 76px; }
+@media (max-width: 560px) { .pg-copy-row, .pg-address { grid-template-columns: minmax(0, 1fr); } }
+
+/* Accelerator payment: coupon code */
+.pg-coupon { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.pg-coupon .pg-pay-row { width: 100%; max-width: 420px; }
+.pg-coupon-input { text-transform: uppercase; letter-spacing: 0.04em; }
+.pg-coupon-btn { border: 1.5px solid var(--ink) !important; color: var(--ink) !important; padding: 9px 16px; }
+.pg-ok { font-size: 13px; color: var(--ink); border-left: 3px solid var(--good); padding-left: 10px; }
+.pg-copy-price s { font-size: 14px; font-weight: 600; color: var(--muted); }

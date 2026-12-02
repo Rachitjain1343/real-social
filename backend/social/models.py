@@ -147,7 +147,21 @@ class AcceleratorApplication(models.Model):
     payment_reference = models.CharField(max_length=30, blank=True, help_text="UPI transaction ID (UTR) the member entered")
     payment_submitted_at = models.DateTimeField(null=True, blank=True)
     payment_confirmed_at = models.DateTimeField(null=True, blank=True, help_text="When you confirmed the payment arrived")
-    workbook_sent_at = models.DateTimeField(null=True, blank=True, help_text="When you sent this person their digital workbook")
+    workbook_sent_at = models.DateTimeField(null=True, blank=True, help_text="When you sent this person their workbook")
+    # Workbook copy the member chose when paying: digital (Rs 99) or printed (Rs 159,
+    # Indore only, Porter delivery fee paid on arrival).
+    FORMAT_CHOICES = [("digital", "Digital copy (₹99)"), ("print", "Printed copy (₹159 + delivery)")]
+    workbook_format = models.CharField(max_length=10, choices=FORMAT_CHOICES, default="digital", db_default="digital")
+    delivery_address = models.TextField(blank=True, default="", db_default="", help_text="Printed copy only: delivery address in Indore")
+    delivery_pincode = models.CharField(max_length=6, blank=True, default="", db_default="")
+    # What the member was asked to pay (see social/pricing.py), so staff know the amount to look for.
+    coupon_code = models.CharField(max_length=20, blank=True, default="", db_default="")
+    amount_paise = models.PositiveIntegerField(null=True, blank=True, help_text="Amount due, in paise (9900 = Rs 99)")
+
+    @property
+    def amount_due(self):
+        from .pricing import rupees
+        return rupees(self.amount_paise) if self.amount_paise else ""
 
     @property
     def payment_status(self):

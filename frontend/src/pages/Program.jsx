@@ -104,38 +104,129 @@ function Field({ q, value, onChange, error }) {
 const fmtDate = (d, withYear = false) =>
   new Date(d).toLocaleDateString('en-IN', withYear ? { day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'long' });
 
+const COPIES = [
+  { key: 'digital', name: 'Digital copy', price: () => PAYMENT.amount, note: 'Sent to you on WhatsApp and by email.' },
+  { key: 'print', name: 'Printed copy', price: () => PAYMENT.printAmount,
+    note: 'Printed and delivered to your door by Porter. You pay the delivery fee when it arrives. Indore only for now.' },
+];
+
 function PaymentBox({ app, onDone }) {
   const toast = useToast();
   const [ref, setRef] = useState(app.payment_reference || '');
-  const [err, setErr] = useState('');
+  const [copy, setCopy] = useState(app.workbook_format || 'digital');
+  const [address, setAddress] = useState(app.delivery_address || '');
+  const [pincode, setPincode] = useState(app.delivery_pincode || '');
+  const [errs, setErrs] = useState({});
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(app.payment_status === 'pending');
+  const [couponOpen, setCouponOpen] = useState(!!app.coupon_code);
+  const [couponCode, setCouponCode] = useState(app.coupon_code || '');
+  const [coupon, setCoupon] = useState(null);       // { code, label, amount, full_amount } once applied
+  const [couponMsg, setCouponMsg] = useState('');
+  const [couponBusy, setCouponBusy] = useState(false);
+  const print = copy === 'print';
+  const price = print ? PAYMENT.printAmount : (coupon?.amount || PAYMENT.amount);
+
+  const applyCoupon = async (code = couponCode, fmt = copy) => {
+    setCouponMsg(''); setErrs(e => ({ ...e, coupon: undefined }));
+    if (!code.trim()) { setCouponMsg('Enter a coupon code.'); return; }
+    setCouponBusy(true);
+    try { setCoupon(await api('/accelerator/coupon/', { method: 'POST', body: { code, format: fmt } })); }
+    catch (er) { setCoupon(null); setCouponMsg(er.data?.errors?.coupon || firstError(er.data) || er.message); }
+    setCouponBusy(false);
+  };
+  // Re-check a saved coupon when the box opens again, and when the copy changes
+  useEffect(() => { if (app.coupon_code && !print) applyCoupon(app.coupon_code, 'digital'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const pickCopy = key => {
+    setCopy(key);
+    if (coupon && key === 'print') { setCoupon(null); setCouponMsg(`${coupon.code} works only on the digital copy.`); }
+    else if (couponCode.trim() && key === 'digital' && !coupon) applyCoupon(couponCode, 'digital');
+  };
 
   const submit = async e => {
-    e.preventDefault(); setErr('');
-    if (!ref.trim()) { setErr('Enter the UPI transaction ID from your payment app.'); return; }
+    e.preventDefault();
+    const local = {};
+    if (print && address.trim().length < 10) local.address = 'Enter your full delivery address: house, street and area.';
+    if (print && !/^45[23]\d{3}$/.test(pincode.replace(/\s/g, ''))) local.pincode = 'Printed copies are delivered only in Indore. Enter an Indore pincode (452xxx or 453xxx).';
+    if (!ref.trim()) local.reference = 'Enter the UPI transaction ID from your payment app.';
+    setErrs(local);
+    if (Object.keys(local).length) return;
     setBusy(true);
     try {
-      await api('/accelerator/payment/', { method: 'POST', body: { reference: ref } });
+      await api('/accelerator/payment/', { method: 'POST', body: { reference: ref, format: copy, address, pincode, coupon: print ? '' : (coupon?.code || '') } });
       toast("Thanks! We'll confirm your payment soon.");
       setEditing(false); await onDone();
-    } catch (er) { setErr(er.data?.errors?.reference || firstError(er.data) || er.message); }
+    } catch (er) { setErrs(er.data?.errors || { reference: firstError(er.data) || er.message }); }
     setBusy(false);
   };
 
   if (app.payment_status === 'submitted' && !editing) return (
     <div className="pg-workbook pg-pay-wait">
       <ICON.activity />
-      <p><b>We're checking your payment.</b> Transaction ID <b>{app.payment_reference}</b>, sent {fmtDate(app.payment_submitted_at)}.
-        We usually confirm within 24 hours, then start your personal digital workbook.{' '}
-        <button type="button" className="au-link" onClick={() => setEditing(true)}>Fix the transaction ID</button></p>
+      <p><b>We're checking your payment.</b> Transaction ID <b>{app.payment_reference}</b>, sent {fmtDate(app.payment_submitted_at)},
+        for a <b>{app.workbook_format === 'print' ? 'printed' : 'digital'} copy ({app.amount_due || (app.workbook_format === 'print' ? PAYMENT.printAmount : PAYMENT.amount)}{app.coupon_code ? ` with ${app.coupon_code}` : ''})</b>.
+        {app.workbook_format === 'print' && <> Delivery to <b>{app.delivery_address}, {app.delivery_pincode}</b>.</>}
+        {' '}We usually confirm within 24 hours, then start your personal workbook.{' '}
+        <button type="button" className="au-link" onClick={() => setEditing(true)}>Change these details</button></p>
     </div>
   );
 
   return (
     <section className="pg-pay" aria-label="Payment">
-      <h2>Almost done: complete your payment</h2>
-      <p className="hint">Your personal digital workbook is made after your payment is confirmed. By paying you agree to the <Link to="/program-terms" target="_blank">Accelerator program terms</Link> (₹99 per month, non-refundable).</p>
+      <h2>Almost done: choose your copy and pay</h2>
+      <p className="hint">Your personal workbook is made after your payment is confirmed. By paying you agree to the <Link to="/program-terms" target="_blank">Accelerator program terms</Link> (paid each month, non-refundable).</p>
+
+      <fieldset className="pg-copies">
+        <legend className="pg-label">Do you want a digital or a printed copy?</legend>
+        <div className="pg-copy-row" role="radiogroup">
+          {COPIES.map(c => (
+            <label key={c.key} className="pg-copy" data-on={copy === c.key || undefined}>
+              <input type="radio" name="copy" value={c.key} checked={copy === c.key} onChange={() => pickCopy(c.key)} />
+              <span className="pg-copy-top"><b>{c.name}</b><span className="pg-copy-price">
+                {c.key === 'digital' && coupon ? <><s>{c.price()}</s> {coupon.amount}</> : c.price()}</span></span>
+              <span className="pg-copy-note">{c.note}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div className="pg-coupon">
+        {!couponOpen
+          ? <button type="button" className="au-link" onClick={() => setCouponOpen(true)}>Have a coupon code?</button>
+          : <>
+            <label htmlFor="coupon" className="pg-label">Coupon code</label>
+            <div className="pg-pay-row">
+              <input id="coupon" className="pg-input pg-coupon-input" autoComplete="off" autoCapitalize="characters" maxLength={20}
+                placeholder="e.g. RSNY50" value={couponCode} aria-invalid={!!(couponMsg || errs.coupon)}
+                onChange={e => { setCouponCode(e.target.value); if (coupon) setCoupon(null); }}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); applyCoupon(); } }} />
+              <button type="button" className="act pg-coupon-btn" disabled={couponBusy || print} onClick={() => applyCoupon()}>
+                {couponBusy ? 'Checking…' : 'Apply'}</button>
+            </div>
+            {coupon && !print && <span className="pg-ok" role="status"><b>{coupon.code} applied:</b> {coupon.label}. You pay <b>{coupon.amount}</b> instead of {coupon.full_amount}.</span>}
+            {(couponMsg || errs.coupon) && <span className="pg-err" role="alert">{couponMsg || errs.coupon}</span>}
+            {print && !couponMsg && <span className="hint">Coupons work only on the digital copy.</span>}
+          </>}
+      </div>
+
+      {print && (
+        <div className="pg-address">
+          <div className="pg-field">
+            <label htmlFor="addr" className="pg-label">Delivery address in Indore</label>
+            <textarea id="addr" className="pg-input" rows={3} maxLength={300} autoComplete="street-address"
+              placeholder="House / flat, street, area, landmark" value={address}
+              onChange={e => setAddress(e.target.value)} aria-invalid={!!errs.address} />
+            {errs.address && <span className="pg-err" role="alert">{errs.address}</span>}
+          </div>
+          <div className="pg-field pg-pin">
+            <label htmlFor="pin" className="pg-label">Pincode</label>
+            <input id="pin" className="pg-input" inputMode="numeric" autoComplete="postal-code" maxLength={7} placeholder="452001"
+              value={pincode} onChange={e => setPincode(e.target.value)} aria-invalid={!!errs.pincode} />
+            {errs.pincode && <span className="pg-err" role="alert">{errs.pincode}</span>}
+          </div>
+        </div>
+      )}
+
       <div className="pg-pay-body">
         <div className="pg-qr">
           {PAYMENT.qrImage
@@ -144,21 +235,23 @@ function PaymentBox({ app, onDone }) {
           {PAYMENT.upiId && <span className="pg-upi">UPI ID: <b>{PAYMENT.upiId}</b></span>}
         </div>
         <ol className="pg-steps">
-          <li>Scan the QR with any UPI app (GPay, PhonePe, Paytm…) and pay <b>{PAYMENT.amount || 'the program fee'}</b>{PAYMENT.payeeName ? ` to ${PAYMENT.payeeName}` : ''}.</li>
+          <li>Scan the QR with any UPI app (GPay, PhonePe, Paytm…) and pay <b>{price}</b>{PAYMENT.payeeName ? ` to ${PAYMENT.payeeName}` : ''}.</li>
           <li>Copy the <b>UPI transaction ID</b> (UTR, usually 12 digits) from the payment receipt.</li>
           <li>Paste it below and tap <b>I've paid</b>.</li>
-          <li>Once your payment is verified, you'll get your personal digital workbook on WhatsApp at <b>{app.answers.whatsapp}</b> or by email at <b>{app.answers.email}</b>.</li>
+          {print
+            ? <li>Once your payment is verified, we print your personal workbook and send it by Porter to your address. Pay the Porter delivery fee when it arrives.</li>
+            : <li>Once your payment is verified, you'll get your personal digital workbook on WhatsApp at <b>{app.answers.whatsapp}</b> or by email at <b>{app.answers.email}</b>.</li>}
         </ol>
       </div>
-      <p className="pg-monthly"><b>{PAYMENT.amount} per month.</b> After each month, fill in the form again, share how you've improved, and pay for the next month to get a new workbook built on your progress.</p>
+      <p className="pg-monthly"><b>Paid each month:</b> {PAYMENT.amount} for a digital copy, or {PAYMENT.printAmount} plus delivery for a printed one. After each month, fill in the form again, share how you've improved, and pay for the next month to get a new workbook built on your progress.</p>
       <form className="pg-pay-form" onSubmit={submit} noValidate>
         <label htmlFor="utr" className="pg-label">UPI transaction ID (UTR)</label>
         <div className="pg-pay-row">
           <input id="utr" className="pg-input" inputMode="text" autoComplete="off" maxLength={30} placeholder="e.g. 412345678901"
-            value={ref} onChange={e => setRef(e.target.value)} aria-invalid={!!err} disabled={busy} />
-          <button className="btn-primary" disabled={busy}>{busy ? 'Sending…' : "I've paid"}</button>
+            value={ref} onChange={e => setRef(e.target.value)} aria-invalid={!!errs.reference} disabled={busy} />
+          <button className="btn-primary" disabled={busy}>{busy ? 'Sending…' : `I've paid ${price}`}</button>
         </div>
-        {err && <span className="pg-err" role="alert">{err}</span>}
+        {(errs.reference || errs.format) && <span className="pg-err" role="alert">{errs.reference || errs.format}</span>}
       </form>
     </section>
   );
@@ -247,7 +340,7 @@ export default function Program() {
           <li><ICON.activity />Every month: share your progress, get a new workbook</li>
         </ul>
         <button className="btn-primary pg-join" onClick={() => { setMode('form'); setStep(0); top(); }}>Join the Accelerator program <ICON.arrow /></button>
-        <span className="pg-time">{PAYMENT.amount ? `${PAYMENT.amount} per month · ` : ''}a new workbook every month · 29 short questions, about 5 minutes · <Link to="/program-terms">Program terms</Link></span>
+        <span className="pg-time">{PAYMENT.amount ? `${PAYMENT.amount} a month digital, ${PAYMENT.printAmount} printed · ` : ''}a new workbook every month · 29 short questions, about 5 minutes · <Link to="/program-terms">Program terms</Link></span>
       </section>
     </div>
   );
@@ -264,12 +357,16 @@ export default function Program() {
           {!paid ? <PaymentBox app={app} onDone={load} /> : app.workbook_sent_at ? (
             <div className="pg-workbook sent">
               <ICON.try />
-              <p><b>Your digital workbook was sent on {new Date(app.workbook_sent_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}.</b> Check your email at <b>{app.answers.email}</b> (and its Spam folder) and WhatsApp at <b>{app.answers.whatsapp}</b>.</p>
+              {app.workbook_format === 'print'
+                ? <p><b>Your printed workbook was sent on {fmtDate(app.workbook_sent_at)}.</b> Porter is delivering it to <b>{app.delivery_address}, {app.delivery_pincode}</b>. Pay the delivery fee when it arrives.</p>
+                : <p><b>Your digital workbook was sent on {fmtDate(app.workbook_sent_at)}.</b> Check your email at <b>{app.answers.email}</b> (and its Spam folder) and WhatsApp at <b>{app.answers.whatsapp}</b>.</p>}
             </div>
           ) : (
             <div className="pg-workbook">
               <ICON.academic />
-              <p><b>Payment confirmed. Your personal digital workbook is on the way.</b> We're making it for you and will send it to <b>{app.answers.email}</b> or on WhatsApp at <b>{app.answers.whatsapp}</b>.</p>
+              {app.workbook_format === 'print'
+                ? <p><b>Payment confirmed. Your personal printed workbook is on the way.</b> We're making it for you and will send it by Porter to <b>{app.delivery_address}, {app.delivery_pincode}</b>. Pay the delivery fee when it arrives.</p>
+                : <p><b>Payment confirmed. Your personal digital workbook is on the way.</b> We're making it for you and will send it to <b>{app.answers.email}</b> or on WhatsApp at <b>{app.answers.whatsapp}</b>.</p>}
             </div>
           )}
           <div className="pg-keep">

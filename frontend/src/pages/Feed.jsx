@@ -100,7 +100,7 @@ export default function Feed() {
           <p className="promo-note">29 questions like these shape a workbook made only for you and your goals.</p>
           <div className="promo-cta">
             <Link className="btn-primary" to="/program?start=1">Join the Accelerator program <ICON.arrow /></Link>
-            <span>{PAYMENT.amount} per month · about 5 minutes</span>
+            <span>From {PAYMENT.amount} a month · digital or printed · about 5 minutes</span>
           </div>
         </section>
         <section className="hero">

@@ -15,7 +15,7 @@ from accounts.models import DOMAIN_CHOICES, Follow, User
 
 from . import stats
 from .activity import activity_for
-from . import program
+from . import pricing, program
 from .models import AcceleratorApplication, Post, Question, Reaction, Report, Resource
 from .serializers import PostSerializer, QuestionSerializer
 from .storage import delete_image, upload_image
@@ -281,6 +281,9 @@ class AcceleratorView(APIView):
                 "joined_at": app.created_at, "updated_at": app.updated_at, "workbook_sent_at": app.workbook_sent_at,
                 "payment_status": app.payment_status, "payment_reference": app.payment_reference,
                 "payment_submitted_at": app.payment_submitted_at, "payment_confirmed_at": app.payment_confirmed_at,
+                "workbook_format": app.workbook_format, "delivery_address": app.delivery_address,
+                "delivery_pincode": app.delivery_pincode,
+                "coupon_code": app.coupon_code, "amount_due": app.amount_due,
             },
             "prefill": {"full_name": request.user.full_name, "email": request.user.email},
         })
@@ -309,10 +312,14 @@ class AcceleratorView(APIView):
 
 
 class AcceleratorPaymentView(APIView):
-    """POST /api/accelerator/payment/  {"reference": "<UPI transaction ID>"}
+    """POST /api/accelerator/payment/
+    {"reference": "<UPI transaction ID>", "format": "digital" | "print", "address": "...", "pincode": "452001",
+     "coupon": "RSNY50"}
 
-    The member tells us they paid. Staff then check the bank app and confirm it in
-    the admin panel. Once confirmed, the reference can no longer be changed here.
+    The member tells us they paid and which workbook copy they want. Printed copies
+    are delivered only in Indore (pincodes 452xxx / 453xxx). Staff then check the
+    bank app (Rs 99 digital, Rs 159 printed) and confirm it in the admin panel.
+    Once confirmed, nothing can be changed here.
     """
 
     throttle_scope = "auth"
@@ -330,10 +337,52 @@ class AcceleratorPaymentView(APIView):
         if AcceleratorApplication.objects.filter(payment_reference=ref).exclude(pk=app.pk).exists():
             return Response({"errors": {"reference": "This transaction ID was already used. Check the number, or contact us."}},
                             status=status.HTTP_400_BAD_REQUEST)
+        fmt = str(request.data.get("format") or "digital")
+        if fmt not in ("digital", "print"):
+            return Response({"errors": {"format": "Choose a digital or a printed copy."}}, status=status.HTTP_400_BAD_REQUEST)
+        address = pincode = ""
+        if fmt == "print":
+            address = " ".join(str(request.data.get("address", "")).split())
+            pincode = re.sub(r"\s", "", str(request.data.get("pincode", "")))
+            errors = {}
+            if not 10 <= len(address) <= 300:
+                errors["address"] = "Enter your full delivery address: house, street and area."
+            if not re.fullmatch(r"45[23][0-9]{3}", pincode):
+                errors["pincode"] = "Printed copies are delivered only in Indore. Enter an Indore pincode (452xxx or 453xxx)."
+            if errors:
+                return Response({"errors": errors}, status=status.HTTP_400_BAD_REQUEST)
+        amount, coupon, coupon_error = pricing.quote(fmt, request.data.get("coupon"))
+        if coupon_error:
+            return Response({"errors": {"coupon": coupon_error}}, status=status.HTTP_400_BAD_REQUEST)
         app.payment_reference = ref
         app.payment_submitted_at = timezone.now()
-        app.save(update_fields=["payment_reference", "payment_submitted_at", "updated_at"])
-        return Response({"payment_status": app.payment_status, "payment_reference": ref})
+        app.workbook_format, app.delivery_address, app.delivery_pincode = fmt, address, pincode
+        app.coupon_code, app.amount_paise = (coupon.code if coupon else ""), amount
+        app.save(update_fields=["payment_reference", "payment_submitted_at", "workbook_format", "delivery_address",
+                                "delivery_pincode", "coupon_code", "amount_paise", "updated_at"])
+        return Response({"payment_status": app.payment_status, "payment_reference": ref, "workbook_format": fmt,
+                         "amount_due": app.amount_due, "coupon_code": app.coupon_code})
+
+
+class AcceleratorCouponView(APIView):
+    """POST /api/accelerator/coupon/  {"code": "RSNY50", "format": "digital"}
+
+    Checks a coupon before paying, so the member scans the QR for the right amount.
+    """
+
+    throttle_scope = "auth"
+
+    def post(self, request):
+        fmt = str(request.data.get("format") or "digital")
+        if fmt not in pricing.PRICES:
+            return Response({"errors": {"format": "Choose a digital or a printed copy."}}, status=status.HTTP_400_BAD_REQUEST)
+        if not pricing.normalize(request.data.get("code")):
+            return Response({"errors": {"coupon": "Enter a coupon code."}}, status=status.HTTP_400_BAD_REQUEST)
+        amount, coupon, error = pricing.quote(fmt, request.data.get("code"))
+        if error:
+            return Response({"errors": {"coupon": error}}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"code": coupon.code, "label": coupon.label, "amount": pricing.rupees(amount),
+                         "full_amount": pricing.rupees(pricing.PRICES[fmt])})
 
 
 class LeaderboardTodayView(APIView):

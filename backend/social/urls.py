@@ -14,6 +14,7 @@ urlpatterns = [
     path("resources/", views.ResourcesView.as_view()),
     path("accelerator/", views.AcceleratorView.as_view()),
     path("accelerator/payment/", views.AcceleratorPaymentView.as_view()),
+    path("accelerator/coupon/", views.AcceleratorCouponView.as_view()),
     path("stats/me/", views.MyStatsView.as_view()),
     path("activity/", views.ActivityView.as_view()),
     path("activity/seen/", views.ActivitySeenView.as_view()),
