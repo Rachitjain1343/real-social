@@ -1,39 +1,52 @@
 /* Layout: left nav rail · growth feed of "before → after" entries · right rail with balance triangle. Phone: one column + bottom tab bar. */
+/* Field notebook: paper by day, night journal after dark. Domain colours are markers
+   (ticks, margins, stamps, highlighter); the "-t" versions are for small domain-coloured
+   text and pass WCAG AA on paper. */
 :root {
-  --bg: #EDF0F3;
-  --surface: #FFFFFF;
-  --sunk: #F5F7F9;
-  --ink: #142029;
-  --muted: #5A6672;
-  --line: #D8DEE4;
-  --physical: #D9482B;
-  --academic: #3553D1;
-  --social: #B57A00;
-  --good: #1F8A55;
-  --warn: #B4570B;
-  --hero: #F7F5FF;
-  --hero-fg: #142029;
-  --hero-muted: #5F6B78;
-  --rail: #FFFFFF;
-  --glass: rgba(20, 32, 41, 0.05);
+  --bg: #F6F1E7;          /* paper page */
+  --surface: #FFFDF8;     /* card */
+  --sunk: #EFE7D7;        /* inset areas, table heads */
+  --ink: #16181D;
+  --muted: #5E5A52;
+  --line: #D6CBB7;        /* soft card edges, dividers */
+  --rule: #E3D9C7;        /* ruled lines on the page */
+  --edge: #16181D;        /* ink edge of a page card */
+  --sh: #16181D;          /* hard offset shadow */
+  --tape: rgba(232, 214, 168, 0.8);
+  --physical: #D9482B; --academic: #3553D1; --social: #B57A00;
+  --physical-t: #B23A1E; --academic-t: #3553D1; --social-t: #875A00;
+  --good: #1F7A4D;
+  --warn: #9A4A08;
+  --hero: var(--surface);
+  --hero-fg: var(--ink);
+  --hero-muted: var(--muted);
+  --rail: var(--surface);
+  --glass: var(--sunk);
   --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
   --body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --r: 14px;
+  --mono: var(--display);  /* numbers are Bricolage scoreboard figures now */
+  --r: 8px;
+  --scribble: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'><path d='M1 5 C30 1 60 8 99 3' fill='none' stroke='%23D9482B' stroke-width='2.4' stroke-linecap='round'/></svg>");
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0E1318; --surface: #161D24; --sunk: #1B232B; --ink: #E7ECF1; --muted: #93A0AD; --line: #27313B;
-    --physical: #FF7A5C; --academic: #8BA2FF; --social: #F0B640; --good: #4CC98A; --warn: #F0A050;
-    --hero: #1A2430; --hero-fg: #EEF2F6; --hero-muted: #9AA8B5; --rail: #161D24; --glass: rgba(255,255,255,0.06);
+    --bg: #191C22; --surface: #20242C; --sunk: #262B34; --ink: #EDE6D8; --muted: #A39C8F;
+    --line: #353B46; --rule: #272B33; --edge: #EDE6D8; --sh: #000; --tape: rgba(160, 150, 120, 0.35);
+    --physical: #FF7A5C; --academic: #8BA2FF; --social: #F0B640;
+    --physical-t: #FF7A5C; --academic-t: #8BA2FF; --social-t: #F0B640;
+    --good: #4CC98A; --warn: #F0A050;
+    --scribble: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'><path d='M1 5 C30 1 60 8 99 3' fill='none' stroke='%23FF7A5C' stroke-width='2.4' stroke-linecap='round'/></svg>");
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0E1318; --surface: #161D24; --sunk: #1B232B; --ink: #E7ECF1; --muted: #93A0AD; --line: #27313B;
-  --physical: #FF7A5C; --academic: #8BA2FF; --social: #F0B640; --good: #4CC98A; --warn: #F0A050;
-  --hero: #1A2430; --hero-fg: #EEF2F6; --hero-muted: #9AA8B5; --rail: #161D24; --glass: rgba(255,255,255,0.06);
-  color-scheme: dark;
+    --bg: #191C22; --surface: #20242C; --sunk: #262B34; --ink: #EDE6D8; --muted: #A39C8F;
+    --line: #353B46; --rule: #272B33; --edge: #EDE6D8; --sh: #000; --tape: rgba(160, 150, 120, 0.35);
+    --physical: #FF7A5C; --academic: #8BA2FF; --social: #F0B640;
+    --physical-t: #FF7A5C; --academic-t: #8BA2FF; --social-t: #F0B640;
+    --good: #4CC98A; --warn: #F0A050;
+    --scribble: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'><path d='M1 5 C30 1 60 8 99 3' fill='none' stroke='%23FF7A5C' stroke-width='2.4' stroke-linecap='round'/></svg>");
+    color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; }
@@ -48,9 +61,9 @@ h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-
 .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
 
-.d-physical { --d: var(--physical); }
-.d-academic { --d: var(--academic); }
-.d-social { --d: var(--social); }
+.d-physical { --d: var(--physical); --dt: var(--physical-t); }
+.d-academic { --d: var(--academic); --dt: var(--academic-t); }
+.d-social { --d: var(--social); --dt: var(--social-t); }
 
 /* Shell */
 .app { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr) 300px; gap: 28px; padding-block: 24px 96px; }
@@ -775,3 +788,124 @@ textarea.pg-input { resize: vertical; }
 .hero p.promo-note { font-size: 13px; }
 @media (max-width: 640px) { .promo-qs { grid-template-columns: minmax(0, 1fr); } .promo-q li + li { display: none; } }
 .pg-monthly { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--glass); border-left: 3px solid var(--social); font-size: 14px; line-height: 1.45; }
+
+/* =====================================================================
+   FIELD NOTEBOOK: stage 1 foundations
+   Paper and ink replace slate and glass. Page cards get an ink edge and
+   a hard offset shadow; soft cards a thin line. 6 to 8px corners, no
+   pills. No blur, glow orbs, gradients or looping motion.
+   ===================================================================== */
+
+/* Page: ruled paper */
+body {
+  background-color: var(--bg);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--rule) 31px 32px);
+  line-height: 1.55; -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { letter-spacing: -0.02em; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+::selection { background: color-mix(in srgb, var(--social) 35%, transparent); }
+
+/* Labels: sentence case, quiet (no tracked-out capitals) */
+.eyebrow, .delta .lbl, .dcard .lvl small, .ga-list h2, .promo-q-head, .ph-tag, .ba-ph figcaption {
+  text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 600;
+}
+.ga-list h2 { font-size: 14px; color: var(--muted); }
+
+/* Numbers: Bricolage, tabular, like a scoreboard */
+.mono, .delta .val, .chip .count, .stack-legend b, .rings-legend b, .prof-stats b, .spot-pts b,
+.streak .dd, .weeks .wk, .viz .axis, .dots i, .au-delta {
+  font-family: var(--display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+}
+.mp-t small { font-family: var(--body); }
+.pg-pay-row .pg-input { font-family: var(--body); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+
+/* Page cards: ink edge + hard offset shadow, like paper on a desk */
+.post, .hero, .prof-hero, .sheet, .au-card, .pg-pay {
+  background: var(--surface); color: var(--ink);
+  border: 1.5px solid var(--edge); border-radius: 8px; box-shadow: 3px 3px 0 var(--sh);
+}
+.hero, .prof-hero { padding: 24px 24px 22px; }
+/* Soft cards: thin line, no shadow */
+.panel, .rail, .dcard, .quick, .ga-card, .ga-near, .ga-program, .pg-workbook, .pg-keep, .badge,
+.check, .note, .searchbox, .promo-q, .pg-monthly {
+  border-radius: 8px; box-shadow: none;
+}
+.panel, .rail, .dcard, .quick, .ga-near, .ga-program, .pg-keep { background: var(--surface); border: 1px solid var(--line); }
+.rail { min-height: calc(100vh - 48px); }
+.sheet-head { background: var(--surface); }
+.ga-card { border-top-width: 3px; border-radius: 8px; }
+
+/* Remove glow, glass and gradients */
+.orb, .dcard::after { display: none !important; }
+.promo-q { background: var(--sunk); backdrop-filter: none; border: 1px solid var(--line); }
+.pg-monthly { background: var(--sunk); border-radius: 0 8px 8px 0; }
+.hero h1 em, .hero .lb-title em, .pg-hero h1 em, .au-welcome h1 em {
+  background: var(--scribble) bottom / 100% 0.2em no-repeat; -webkit-background-clip: border-box; background-clip: border-box;
+  color: inherit; padding-bottom: 0.08em; font-style: normal;
+}
+.viz { background: var(--surface); }
+.post:hover { transform: none; box-shadow: 3px 3px 0 var(--sh); border-color: var(--edge); }
+.gc-tip { box-shadow: 2px 2px 0 var(--sh); border: 1.5px solid var(--edge); border-radius: 6px; }
+.prof-hero .rings { border-top-color: var(--line); }
+.prof-hero .avatar { border-color: var(--line); }
+.ph-tag, .ba-ph figcaption, .ph-x { background: rgba(22, 24, 29, 0.78); }
+
+/* Corners: 6 to 8px; pills gone (avatars stay round) */
+.chip, .act, .follow, .toast, .au-ghost, .au-google, .au-pick button, .au-domains span, .pg-option,
+.gc-periods, .gc-periods button, .ga-kind, .ga-free, .ga-dist, .searchbox, .hero-arrow, .tag, .btn-danger,
+.quick button.fake { border-radius: 6px; }
+.bar, .bar i, .mp-bar, .mp-bar i, .pg-progress, .pg-progress i, .stack, .stack i { border-radius: 2px; }
+.field input, .field textarea, .field select, .pg-input, .ask-box input, .ga-city select { border-radius: 6px; background: var(--surface); }
+.pick button, .ph-slot, .delta, .viz, .ba-photos, .check, .flag, .au-err, .pg-qr img, .pg-qr-ph, .step { border-radius: 6px; }
+
+/* Buttons. Primary: ink fill, ink edge, 2px offset shadow in the domain colour
+   (Physical red by default); it presses flat when tapped. */
+.btn-primary {
+  background: var(--ink); color: var(--bg); border: 1.5px solid var(--ink); border-radius: 8px;
+  padding: 11px 17px; box-shadow: 2px 2px 0 var(--d, var(--physical));
+  transition: transform .15s, box-shadow .15s;
+}
+.btn-primary:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
+.rail .btn-primary { background: var(--ink); color: var(--bg); }
+/* Secondary: ink outline on paper */
+.au-ghost, .au-google, .follow.on { background: transparent; border: 1.5px solid var(--ink); color: var(--ink); }
+.follow { border-width: 1.5px; }
+.btn-danger { background: var(--physical-t); }
+/* Text links: hand-drawn underline */
+.au-link, .au-switch a, .photo-btn, .empty a, .note a { color: var(--ink); text-decoration: none; background: var(--scribble) bottom / 100% 5px no-repeat; padding-bottom: 3px; }
+.photo-btn:hover { text-decoration: none; }
+.pw-toggle { color: var(--ink); }
+
+/* Small domain-coloured text uses the AA-safe tone */
+.tag, .act[aria-pressed="true"], .delta .to .val, .au-domains span, .au-pick button[aria-pressed="true"], .gain { color: var(--dt, var(--d)); }
+.au-domains span { background: color-mix(in srgb, var(--d) 14%, var(--surface)); }
+.au-err, .pg-err, .danger-box summary, .follow.on:hover, .pg-actions .pg-leave { color: var(--physical-t); }
+.au-err { background: color-mix(in srgb, var(--physical) 8%, var(--surface)); border-left: 3px solid var(--physical); }
+
+/* Focus: ink instead of a blue glow */
+.searchbox:focus-within, .au-panel .field input:focus, .pg-input:focus { border-color: var(--ink); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 18%, transparent); }
+
+/* Toast: an ink slip */
+.toast { border: 1.5px solid var(--ink); box-shadow: 2px 2px 0 var(--physical); }
+
+/* Phone: the rail is not a card */
+@media (max-width: 760px) {
+  .rail { background: none; border: 0; min-height: 0; border-radius: 0; }
+  .tabbar { background: var(--surface); border-top: 1.5px solid var(--edge); }
+  .tabbar .plus { border-radius: 8px; box-shadow: 2px 2px 0 var(--physical); }
+  .hero, .prof-hero { padding: 20px 18px; }
+  .sheet { border-radius: 8px 8px 0 0; box-shadow: none; }
+}
+
+/* Motion: nothing loops. The slow, satisfying moments (tick, stamp, page turn) come in later stages. */
+.hero .orb, .au-art .orb, .au-card, .live::before { animation: none !important; }
+.main > * { animation: none !important; }
+.streak:hover .ring { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary { transition: none; }
+}
+
+/* Banner slider: no rounded mask, and room for the card edge and offset shadow */
+.hero-track { border-radius: 0; }
+.hero-slide { padding: 1px 3px 3px 0; }
