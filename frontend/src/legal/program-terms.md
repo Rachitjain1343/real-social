@@ -12,4 +12,5 @@ By paying the fee and joining, you agree to these terms. They add to the general
 6. **Health and safety.** You do the physical activities at your own risk. Check with a doctor before starting if you have any health condition. Real Social is not liable for any injury.
 7. **Content.** The plan, workbook and program material are for your personal use only. Please don't resell or redistribute them.
 8. **Age.** You must be 18 or older, or have permission from a parent or guardian.
-9. **Changes.** We may update the program or these terms. We will tell you about major changes on WhatsApp or by email.
+9. **Gifts.** You can gift one month of the digital workbook to someone else. Once we confirm your payment, we email them a gift code, with your name and your note. Please gift only to people you know, using their real email address.A gift can be used once, by the person who fills in the form with it, and is non-refundable like any other payment.
+10. **Changes.** We may update the program or these terms. We will tell you about major changes on WhatsApp or by email.

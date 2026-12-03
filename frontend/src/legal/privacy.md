@@ -20,6 +20,7 @@ Real Social ("Real Social", "we", "us") is a social platform at realsocial.co.in
 | Reactions ("Inspired", "I'll try this"), follows, "Ask how" questions and your answers to them | When you use these features | No |
 | Reports about posts, with an optional reason | If you report a post | No |
 | Accelerator program answers: name, WhatsApp number, email, age, city, college, year, field, and questions about your studies, friendships, family time, social media use, sport, exercise, sleep, energy and goals, the UPI transaction ID of your program payment (we never see your bank or card details), and, if you choose a printed workbook, your delivery address and pincode | Only if you join the Accelerator program | No, joining is optional |
+| Workbook gifts: your name as you want it shown, the name and email address of the person you gift it to, your optional note, and the UPI transaction ID of your payment | Only if you gift a workbook | No, gifting is optional |
 
 ### Data from Google Sign-In
 
@@ -56,7 +57,7 @@ We use your personal data only to:
 1. Create and run your account, and let you log in (including with Google).
 2. Show your profile and posts to other users and show you a feed of people you follow.
 3. Calculate your progress stats, levels and streaks.
-4. Send you service emails, such as password reset links. We do not send marketing emails.
+4. Send you service emails, such as password reset links. We do not send marketing emails. If someone gifts you a workbook, we send you one email about the gift, with their name and note, after we confirm their payment. We use your email address only for that gift.
 5. If you join the Accelerator program: prepare your personal workbook and send it to you by email or WhatsApp, or, if you choose a printed copy, have it delivered to your address; plan your program and contact you about it.
 6. Keep Real Social safe: preventing spam and abuse (for example, limiting how many requests or uploads can be made), reviewing reports, and removing content or accounts that break our Terms.
 7. Fix bugs and improve the service.
@@ -76,7 +77,7 @@ We do not sell or rent your data. We share it only with service providers ("data
 | Render | Hosts the website and app server | All app data passes through it; server logs | Singapore |
 | Supabase | Database | Account, posts, follows, reactions, questions, reports | Seoul, South Korea |
 | Cloudinary | Stores and resizes photos | Profile and post photos | United States |
-| Brevo | Sends emails such as password resets | Your email address and the email content | European Union |
+| Brevo | Sends emails such as password resets and workbook gift emails | Your email address and the email content | European Union |
 | Google | Sign-In with Google (only if you use it) | Name, email, profile picture | Global |
 | Porter | Delivers printed Accelerator workbooks (only if you choose a printed copy) | Name, phone number, delivery address | India |
 

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import AcceleratorApplication, Post, Question, Reaction, Report, Resource
+from .models import AcceleratorApplication, Post, WorkbookGift, Question, Reaction, Report, Resource
 
 
 @admin.register(Post)
@@ -152,6 +152,8 @@ class AcceleratorApplicationAdmin(admin.ModelAdmin):
 
     @admin.display(description="Amount to check", ordering="amount_paise")
     def amount(self, obj):
+        if obj.payment_reference.startswith("GIFT"):
+            return "\U0001F381 Gift"
         return obj.amount_due or "\u2014"
 
     @admin.display(description="Workbook", boolean=True, ordering="workbook_sent_at")
@@ -175,6 +177,68 @@ class AcceleratorApplicationAdmin(admin.ModelAdmin):
                                     ((q["label"], _answer_text(q, obj.answers.get(q["key"]))) for q in s["questions"]))
             parts.append(format_html('<h3 style="margin:14px 0 4px">{}</h3><table>{}</table>', s["title"], rows))
         return format_html_join("", "{}", ((p,) for p in parts))
+
+
+@admin.action(description="Confirm payment and email the gift")
+def confirm_and_send_gift(modeladmin, request, queryset):
+    from django.contrib import messages
+    from django.utils import timezone
+
+    from .gifts import send_gift_email
+    sent, failed = 0, []
+    for gift in queryset.filter(redeemed_at__isnull=True, email_sent_at__isnull=True):
+        if not gift.payment_confirmed_at:
+            gift.payment_confirmed_at = timezone.now()
+            gift.save(update_fields=["payment_confirmed_at"])
+        if send_gift_email(gift):
+            sent += 1
+        else:
+            failed.append(gift.recipient_name)
+    modeladmin.message_user(request, f"Confirmed and emailed {sent} gift(s).")
+    if failed:
+        modeladmin.message_user(request, "Payment confirmed, but the email could not be sent to: " + ", ".join(failed)
+                                + ". Try this action again later.", level=messages.ERROR)
+
+
+@admin.action(description="Resend the gift email")
+def resend_gift(modeladmin, request, queryset):
+    from django.contrib import messages
+
+    from .gifts import send_gift_email
+    gifts = queryset.filter(payment_confirmed_at__isnull=False, redeemed_at__isnull=True)
+    sent = sum(send_gift_email(g) for g in gifts)
+    modeladmin.message_user(request, f"Resent {sent} gift email(s).")
+    if skipped := queryset.count() - gifts.count():
+        modeladmin.message_user(request, f"Skipped {skipped}: payment not confirmed, or already used.", level=messages.WARNING)
+
+
+@admin.register(WorkbookGift)
+class WorkbookGiftAdmin(admin.ModelAdmin):
+    """Digital workbooks bought as gifts. Check the UTR in the bank app, then confirm: that emails the gift."""
+
+    list_display = ("recipient_name", "recipient_email", "giver_name", "amount", "payment_reference", "state", "created_at")
+    list_filter = ("payment_confirmed_at", "email_sent_at", "redeemed_at", "coupon_code")
+    search_fields = ("recipient_name", "recipient_email", "giver_name", "payment_reference", "code", "giver__username")
+    actions = [confirm_and_send_gift, resend_gift]
+    readonly_fields = ("giver", "giver_name", "recipient_name", "recipient_email", "note", "amount", "coupon_code",
+                       "payment_reference", "payment_submitted_at", "payment_confirmed_at", "email_sent_at", "code",
+                       "redeemed_by", "redeemed_at", "created_at")
+    fields = readonly_fields
+
+    @admin.display(description="Amount to check", ordering="amount_paise")
+    def amount(self, obj):
+        return obj.amount_due
+
+    @admin.display(description="Status")
+    def state(self, obj):
+        return {"submitted": "\U0001F553 Check UTR", "confirmed": "\u26A0\uFE0F Paid, email not sent",
+                "sent": "\u2709\uFE0F Emailed", "redeemed": "\u2705 Used"}[obj.status]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
 
 
 admin.site.register(Reaction)

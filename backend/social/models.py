@@ -184,3 +184,52 @@ class AcceleratorApplication(models.Model):
         self.answers = answers
         for f in self.COPIED:
             setattr(self, f, answers[f])
+
+
+class WorkbookGift(models.Model):
+    """A digital Accelerator workbook that one member pays for and gives to someone else.
+
+    Flow: the giver fills in the gift form and pays by UPI -> staff check the payment
+    and confirm it in the admin panel, which emails the person a gift code -> they
+    sign up, fill in the form, and use the code instead of paying (see gifts.py).
+    The code is never shown to the giver, so it only works once the payment is confirmed.
+    """
+
+    giver = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="gifts_given")
+    giver_name = models.CharField(max_length=80, help_text="Name shown in the gift email")
+    recipient_name = models.CharField(max_length=80)
+    recipient_email = models.EmailField()
+    note = models.CharField(max_length=300, blank=True, default="", help_text="Optional message from the giver")
+    code = models.CharField(max_length=12, unique=True)
+    coupon_code = models.CharField(max_length=20, blank=True, default="")
+    amount_paise = models.PositiveIntegerField(help_text="Amount due, in paise (9900 = Rs 99)")
+    payment_reference = models.CharField(max_length=30, help_text="UPI transaction ID (UTR) the giver entered")
+    payment_submitted_at = models.DateTimeField()
+    payment_confirmed_at = models.DateTimeField(null=True, blank=True)
+    email_sent_at = models.DateTimeField(null=True, blank=True, help_text="When the gift email reached our email service")
+    redeemed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name="gifts_received")
+    redeemed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Workbook gift"
+
+    def __str__(self):
+        return f"{self.giver_name} -> {self.recipient_name}"
+
+    @property
+    def amount_due(self):
+        from .pricing import rupees
+        return rupees(self.amount_paise)
+
+    @property
+    def status(self):
+        if self.redeemed_at:
+            return "redeemed"
+        if self.email_sent_at:
+            return "sent"
+        if self.payment_confirmed_at:
+            return "confirmed"   # paid, but the email failed: resend from the admin panel
+        return "submitted"

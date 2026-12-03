@@ -105,7 +105,7 @@ const fmtDate = (d, withYear = false) =>
   new Date(d).toLocaleDateString('en-IN', withYear ? { day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'long' });
 
 // UPI ID under the QR, with a Copy button (for paying from the same phone, where scanning is impossible)
-function UpiId() {
+export function UpiId() {
   const toast = useToast();
   const [copied, setCopied] = useState(false);
   const copy = async () => {
@@ -136,6 +136,35 @@ const COPIES = [
   { key: 'print', name: 'Printed copy', price: () => PAYMENT.printAmount,
     note: 'Printed and delivered to your door by Porter. You pay the delivery fee when it arrives. Indore only for now.' },
 ];
+
+// Someone gifted this person the workbook: use the gift code instead of paying
+function GiftRedeem({ app, gift, onDone }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const use = async () => {
+    setBusy(true); setErr('');
+    try {
+      await api('/accelerator/payment/', { method: 'POST', body: { gift: gift.code } });
+      localStorage.removeItem('rs-gift');
+      toast(`Gift from ${gift.giver_name} used. Your workbook is on the way!`);
+      await onDone();
+    } catch (er) { setErr(er.data?.errors?.gift || firstError(er.data) || er.message); }
+    setBusy(false);
+  };
+  return (
+    <section className="pg-pay gift-redeem" aria-label="Your gift">
+      <h2><ICON.gift />{gift.giver_name} gifted you this workbook</h2>
+      <p className="gift-wish">{gift.giver_name} wishes you amazing growth in the year ahead!</p>
+      {gift.note && <blockquote className="gift-note">“{gift.note}”<cite>{gift.giver_name}</cite></blockquote>}
+      <p>It's already paid for: a <b>digital copy</b>, sent to you on WhatsApp at <b>{app.answers.whatsapp}</b> or by email at <b>{app.answers.email}</b>.</p>
+      <div className="pg-keep-actions">
+        <button type="button" className="btn-primary" disabled={busy} onClick={use}><ICON.gift />{busy ? 'Using your gift…' : 'Use my gift'}</button>
+      </div>
+      {err && <span className="pg-err" role="alert">{err}</span>}
+    </section>
+  );
+}
 
 function PaymentBox({ app, onDone }) {
   const toast = useToast();
@@ -297,12 +326,25 @@ export default function Program() {
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const [params, setParams] = useSearchParams();
+  const [gift, setGift] = useState(null);         // a gift waiting to be used: { code, giver_name, note, ... }
+
+  // A gift code from the email link (?gift=), kept in localStorage through sign-up
+  useEffect(() => {
+    const code = params.get('gift') || localStorage.getItem('rs-gift');
+    if (!code) return;
+    localStorage.setItem('rs-gift', code);
+    api('/accelerator/gift/check/', { method: 'POST', body: { code } }).then(g => {
+      if (g.own_gift) { localStorage.removeItem('rs-gift'); toast("That's a gift you gave, so it's for the other person to use."); return; }
+      if (g.used_by_you) { localStorage.removeItem('rs-gift'); return; }
+      setGift(g);
+    }).catch(e => { localStorage.removeItem('rs-gift'); toast(firstError(e.data) || e.message); });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const load = () => api('/accelerator/').then(d => {
     setData(d);
     if (d.application) { setMode('joined'); setAnswers(d.application.answers); setGuardian(d.application.guardian_ok); }
     else { setMode(params.get('start') ? 'form' : 'intro'); setAnswers({ ...EMPTY, ...d.prefill }); }
-    if (params.get('start')) setParams({}, { replace: true });
+    if (params.get('start') || params.get('gift')) setParams({}, { replace: true });
   }).catch(e => setLoadErr(e.message));
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -357,6 +399,7 @@ export default function Program() {
     <div className="pg">
       <section className="hero pg-hero">
         <span className="orb o1" /><span className="orb o2" /><span className="orb o3" />
+        {gift && <p className="gift-banner"><ICON.gift /><span><b>{gift.giver_name} gifted you this workbook.</b> Fill in the form below, then use your gift instead of paying.</span></p>}
         <span className="eyebrow">Personal program</span>
         <h1>The <em>Accelerator</em> program.</h1>
         <p>A personal program to help you grow in your studies, your friendships and your health.</p>
@@ -366,8 +409,9 @@ export default function Program() {
           <li><ICON.physical />Nudges to stay active and keep your energy up</li>
           <li><ICON.activity />Every month: share your progress, get a new workbook</li>
         </ul>
-        <button className="btn-primary pg-join" onClick={() => { setMode('form'); setStep(0); top(); }}>Join the Accelerator program <ICON.arrow /></button>
+        <button className="btn-primary pg-join" onClick={() => { setMode('form'); setStep(0); top(); }}>{gift ? 'Fill in the form' : 'Join the Accelerator program'} <ICON.arrow /></button>
         <span className="pg-time">{PAYMENT.amount ? `${PAYMENT.amount} a month digital, ${PAYMENT.printAmount} printed · ` : ''}a new workbook every month · 29 short questions, about 5 minutes · <Link to="/program-terms">Program terms</Link></span>
+        <Link className="act pg-gift-link" to="/gift"><ICON.gift />Gift it to someone</Link>
       </section>
     </div>
   );
@@ -375,13 +419,16 @@ export default function Program() {
   if (mode === 'joined') {
     const app = data.application;
     const paid = app.payment_status === 'confirmed';
+    const gifted = (app.payment_reference || '').startsWith('GIFT');
     return (
       <div className="pg">
         <section className="panel pg-done">
           <span className={`pg-check${paid ? '' : ' pending'}`} aria-hidden="true">{paid ? <ICON.try /> : <ICON.activity />}</span>
           <h1>{paid ? "You're in the Accelerator program." : 'Your form is in.'}</h1>
-          <p>{paid ? `Payment confirmed on ${fmtDate(app.payment_confirmed_at)}.` : `You filled in the form on ${fmtDate(app.joined_at, true)}.`}</p>
-          {!paid ? <PaymentBox app={app} onDone={load} /> : app.workbook_sent_at ? (
+          <p>{paid ? (gifted ? `Your workbook was gifted to you. Gift used on ${fmtDate(app.payment_confirmed_at)}.` : `Payment confirmed on ${fmtDate(app.payment_confirmed_at)}.`)
+            : `You filled in the form on ${fmtDate(app.joined_at, true)}.`}</p>
+          {paid && gift && <p className="hint">You have another gift from <b>{gift.giver_name}</b>, but this month is already paid. Keep the gift email: the code still works.</p>}
+          {!paid ? (gift ? <GiftRedeem app={app} gift={gift} onDone={load} /> : <PaymentBox app={app} onDone={load} />) : app.workbook_sent_at ? (
             <div className="pg-workbook sent">
               <ICON.try />
               {app.workbook_format === 'print'
@@ -406,6 +453,7 @@ export default function Program() {
           <p className="hint">Focus area: <b>{app.answers.focus_area}</b> · Commitment: <b>{app.answers.commitment}/10</b></p>
           <div className="pg-actions">
             <button className="act" onClick={() => { setMode('form'); setStep(0); setConsent(false); top(); }}>Update my answers</button>
+            <Link className="act" to="/gift"><ICON.gift />Gift it to someone</Link>
             <button className="act pg-leave" onClick={withdraw}>Leave and delete my answers</button>
           </div>
         </section>

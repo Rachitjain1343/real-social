@@ -1,6 +1,9 @@
 import math
 import re
 
+from django.core.validators import validate_email
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
 from django.db.models import Count, Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -15,8 +18,8 @@ from accounts.models import DOMAIN_CHOICES, Follow, User
 
 from . import stats
 from .activity import activity_for
-from . import pricing, program
-from .models import AcceleratorApplication, Post, Question, Reaction, Report, Resource
+from . import gifts, pricing, program
+from .models import AcceleratorApplication, Post, WorkbookGift, Question, Reaction, Report, Resource
 from .serializers import PostSerializer, QuestionSerializer
 from .storage import delete_image, upload_image
 
@@ -330,11 +333,14 @@ class AcceleratorPaymentView(APIView):
             return Response({"detail": "Fill in the form first."}, status=status.HTTP_400_BAD_REQUEST)
         if app.payment_confirmed_at:
             return Response({"detail": "Your payment is already confirmed."}, status=status.HTTP_400_BAD_REQUEST)
+        if request.data.get("gift"):
+            return self.redeem(request, app)
         ref = re.sub(r"[\s\-]", "", str(request.data.get("reference", ""))).upper()
-        if not re.fullmatch(r"[A-Z0-9]{8,30}", ref):
+        if not re.fullmatch(r"[A-Z0-9]{8,30}", ref) or ref.startswith(gifts.PREFIX):
             return Response({"errors": {"reference": "Enter the UPI transaction ID (UTR) from your payment app, usually 12 digits."}},
                             status=status.HTTP_400_BAD_REQUEST)
-        if AcceleratorApplication.objects.filter(payment_reference=ref).exclude(pk=app.pk).exists():
+        if (AcceleratorApplication.objects.filter(payment_reference=ref).exclude(pk=app.pk).exists()
+                or WorkbookGift.objects.filter(payment_reference=ref).exists()):
             return Response({"errors": {"reference": "This transaction ID was already used. Check the number, or contact us."}},
                             status=status.HTTP_400_BAD_REQUEST)
         fmt = str(request.data.get("format") or "digital")
@@ -362,6 +368,110 @@ class AcceleratorPaymentView(APIView):
                                 "delivery_pincode", "coupon_code", "amount_paise", "updated_at"])
         return Response({"payment_status": app.payment_status, "payment_reference": ref, "workbook_format": fmt,
                          "amount_due": app.amount_due, "coupon_code": app.coupon_code})
+
+    def redeem(self, request, app):
+        """Pay with a gift code instead of UPI: a digital copy, already paid by the giver."""
+        code = gifts.normalize(request.data.get("gift"))
+        with transaction.atomic():
+            gift = WorkbookGift.objects.select_for_update().filter(code=code, payment_confirmed_at__isnull=False).first()
+            if gift is None:
+                return Response({"errors": {"gift": "This gift code doesn't work. Check it against your gift email."}},
+                                status=status.HTTP_400_BAD_REQUEST)
+            if gift.redeemed_at:
+                return Response({"errors": {"gift": "This gift has already been used."}}, status=status.HTTP_400_BAD_REQUEST)
+            if gift.giver_id == request.user.pk:
+                return Response({"errors": {"gift": "This is a gift you gave, so it's for someone else to use."}},
+                                status=status.HTTP_400_BAD_REQUEST)
+            now = timezone.now()
+            gift.redeemed_by, gift.redeemed_at = request.user, now
+            gift.save(update_fields=["redeemed_by", "redeemed_at"])
+            app.payment_reference, app.payment_submitted_at, app.payment_confirmed_at = gift.code, now, now
+            app.workbook_format, app.delivery_address, app.delivery_pincode = "digital", "", ""
+            app.coupon_code, app.amount_paise = "", None
+            app.save(update_fields=["payment_reference", "payment_submitted_at", "payment_confirmed_at", "workbook_format",
+                                    "delivery_address", "delivery_pincode", "coupon_code", "amount_paise", "updated_at"])
+        return Response({"payment_status": app.payment_status, "gift_from": gift.giver_name})
+
+
+def _gift_row(g):
+    """What the giver sees about their gift (never the code)."""
+    return {"id": g.pk, "recipient_name": g.recipient_name, "recipient_email": g.recipient_email, "note": g.note,
+            "amount_due": g.amount_due, "coupon_code": g.coupon_code, "payment_reference": g.payment_reference,
+            "status": g.status, "created_at": g.created_at, "email_sent_at": g.email_sent_at, "redeemed_at": g.redeemed_at}
+
+
+class AcceleratorGiftView(APIView):
+    """Gift a digital workbook to someone.
+
+    GET   the gifts you have given, with their status
+    POST  {"giver_name", "recipient_name", "recipient_email", "note", "reference", "coupon"}
+          after paying by UPI. Staff confirm the payment in the admin panel, which emails the gift.
+    """
+
+    throttle_scope = "auth"
+    MAX_WAITING = 5   # unconfirmed gifts per person, so the form can't be used to spam
+
+    def get_throttles(self):
+        return [] if self.request.method == "GET" else super().get_throttles()
+
+    def get(self, request):
+        return Response({"gifts": [_gift_row(g) for g in WorkbookGift.objects.filter(giver=request.user)],
+                         "price": pricing.rupees(pricing.PRICES["digital"])})
+
+    def post(self, request):
+        d = request.data if isinstance(request.data, dict) else {}
+        clean = lambda k, n: " ".join(str(d.get(k) or "").split())[:n]
+        giver_name, recipient_name, note = clean("giver_name", 80), clean("recipient_name", 80), clean("note", 300)
+        email = str(d.get("recipient_email") or "").strip().lower()
+        ref = re.sub(r"[\s\-]", "", str(d.get("reference", ""))).upper()
+        errors = {}
+        if len(giver_name) < 2:
+            errors["giver_name"] = "Enter your name, as it should appear in the email."
+        if len(recipient_name) < 2:
+            errors["recipient_name"] = "Enter their name."
+        try:
+            validate_email(email)
+        except DjangoValidationError:
+            errors["recipient_email"] = "Enter a valid email address."
+        else:
+            if email == (request.user.email or "").lower():
+                errors["recipient_email"] = "That's your own email. Enter the email of the person you're gifting it to."
+        if not re.fullmatch(r"[A-Z0-9]{8,30}", ref) or ref.startswith(gifts.PREFIX):
+            errors["reference"] = "Enter the UPI transaction ID (UTR) from your payment app, usually 12 digits."
+        elif (AcceleratorApplication.objects.filter(payment_reference=ref).exists()
+              or WorkbookGift.objects.filter(payment_reference=ref).exists()):
+            errors["reference"] = "This transaction ID was already used. Check the number, or contact us."
+        amount, coupon, coupon_error = pricing.quote("digital", d.get("coupon"))
+        if coupon_error:
+            errors["coupon"] = coupon_error
+        if errors:
+            return Response({"detail": "Some details need a look.", "errors": errors}, status=status.HTTP_400_BAD_REQUEST)
+        if WorkbookGift.objects.filter(giver=request.user, payment_confirmed_at__isnull=True).count() >= self.MAX_WAITING:
+            return Response({"detail": "You have several gifts waiting for us to check the payment. Please wait until we confirm them."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        gift = WorkbookGift.objects.create(
+            giver=request.user, giver_name=giver_name, recipient_name=recipient_name, recipient_email=email, note=note,
+            code=gifts.new_code(), coupon_code=coupon.code if coupon else "", amount_paise=amount,
+            payment_reference=ref, payment_submitted_at=timezone.now())
+        return Response(_gift_row(gift), status=status.HTTP_201_CREATED)
+
+
+class AcceleratorGiftCheckView(APIView):
+    """POST /api/accelerator/gift/check/  {"code": "GIFT..."}: who a gift is from, before using it."""
+
+    throttle_scope = "auth"
+
+    def post(self, request):
+        gift = WorkbookGift.objects.filter(code=gifts.normalize(request.data.get("code")),
+                                           payment_confirmed_at__isnull=False).first()
+        if gift is None:
+            return Response({"detail": "This gift code doesn't work. Check it against your gift email."},
+                            status=status.HTTP_404_NOT_FOUND)
+        mine = gift.redeemed_by_id == request.user.pk
+        if gift.redeemed_at and not mine:
+            return Response({"detail": "This gift has already been used."}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"code": gift.code, "giver_name": gift.giver_name, "recipient_name": gift.recipient_name,
+                         "note": gift.note, "used_by_you": mine, "own_gift": gift.giver_id == request.user.pk})
 
 
 class AcceleratorCouponView(APIView):

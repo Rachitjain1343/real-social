@@ -21,6 +21,7 @@ export const ICON = {
   bolt: () => svg({ strokeWidth: 1.9 }, <path d="M13 3L5 13.5h6L10 21l8-10.5h-6z" />),
   rocket: () => svg({ strokeWidth: 1.9 }, <><path d="M14 4c3-1 5.5-.5 6 0 .5.5 1 3 0 6l-6 6-6-6z" /><path d="M8 10l-3.5.5L3 13l4 1M14 16l-.5 3.5L11 21l-1-4" /><circle cx="15" cy="9" r="1.6" /><path d="M5.5 18.5c-.5-1.5 0-3 1.5-3.5" /></>),
   camera: () => svg({ strokeWidth: 1.8 }, <><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></>),
+  gift: () => svg({ strokeWidth: 1.9 }, <><rect x="3.5" y="8" width="17" height="4" rx="1" /><path d="M5 12v8h14v-8M12 8v12" /><path d="M12 8c-1.5-3-5-4-5-1.5S10 8 12 8zM12 8c1.5-3 5-4 5-1.5S14 8 12 8z" /></>),
 };
 
 export const Mark = () => (
