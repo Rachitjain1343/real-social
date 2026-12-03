@@ -8,6 +8,6 @@ export const PAYMENT = {
   qrImage: '/payment-qr.png',
   amount: '₹99',        // digital copy, per month (see legal/program-terms.md)
   printAmount: '₹159',  // printed copy, per month; Porter delivery fee paid on arrival, Indore only
-  upiId: '',            // e.g. 'realsocial@okaxis' (shown under the QR, so people can also pay by UPI ID)
+  upiId: '8602405364-2@ybl',  // shown under the QR with a Copy button, so people can also pay by UPI ID
   payeeName: 'Real Social',
 };

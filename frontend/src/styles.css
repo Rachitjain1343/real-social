@@ -932,3 +932,12 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .pg-coupon-btn { border: 1.5px solid var(--ink) !important; color: var(--ink) !important; padding: 9px 16px; }
 .pg-ok { font-size: 13px; color: var(--ink); border-left: 3px solid var(--good); padding-left: 10px; }
 .pg-copy-price s { font-size: 14px; font-weight: 600; color: var(--muted); }
+
+/* Accelerator payment: UPI ID with a Copy button */
+.pg-upi { display: flex; flex-direction: column; gap: 4px; width: 200px; }
+.pg-upi-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.pg-upi-row { display: flex; align-items: stretch; border: 1.5px solid var(--edge); border-radius: 6px; background: var(--surface); overflow: hidden; }
+.pg-upi-row code { flex: 1; min-width: 0; padding: 7px 9px; font-family: var(--body); font-size: 13px; font-weight: 600; color: var(--ink);
+  overflow-wrap: anywhere; user-select: all; }
+.pg-upi-copy { flex: none; border: 0; border-left: 1.5px solid var(--edge); background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 600; padding: 0 12px; }
+.pg-upi-copy:active { opacity: 0.8; }

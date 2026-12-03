@@ -104,6 +104,33 @@ function Field({ q, value, onChange, error }) {
 const fmtDate = (d, withYear = false) =>
   new Date(d).toLocaleDateString('en-IN', withYear ? { day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'long' });
 
+// UPI ID under the QR, with a Copy button (for paying from the same phone, where scanning is impossible)
+function UpiId() {
+  const toast = useToast();
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(PAYMENT.upiId);
+    } catch {
+      // older browsers / http: select the text so a long-press or Ctrl+C copies it
+      const r = document.createRange(); r.selectNodeContents(document.getElementById('upi-id'));
+      const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      toast('Press Ctrl+C (or long-press) to copy the UPI ID.'); return;
+    }
+    setCopied(true); toast('UPI ID copied'); setTimeout(() => setCopied(false), 2000);
+  };
+  return (
+    <div className="pg-upi">
+      <span className="pg-upi-label">UPI ID</span>
+      <div className="pg-upi-row">
+        <code id="upi-id">{PAYMENT.upiId}</code>
+        <button type="button" className="pg-upi-copy" onClick={copy} aria-label={`Copy UPI ID ${PAYMENT.upiId}`}>
+          {copied ? 'Copied' : 'Copy'}</button>
+      </div>
+    </div>
+  );
+}
+
 const COPIES = [
   { key: 'digital', name: 'Digital copy', price: () => PAYMENT.amount, note: 'Sent to you on WhatsApp and by email.' },
   { key: 'print', name: 'Printed copy', price: () => PAYMENT.printAmount,
@@ -232,10 +259,10 @@ function PaymentBox({ app, onDone }) {
           {PAYMENT.qrImage
             ? <img src={PAYMENT.qrImage} alt={`UPI QR code to pay ${PAYMENT.payeeName}`} width="200" height="200" />
             : <div className="pg-qr-ph" role="img" aria-label="Payment QR code coming soon"><ICON.camera /><span>QR code<br />coming soon</span></div>}
-          {PAYMENT.upiId && <span className="pg-upi">UPI ID: <b>{PAYMENT.upiId}</b></span>}
+          {PAYMENT.upiId && <UpiId />}
         </div>
         <ol className="pg-steps">
-          <li>Scan the QR with any UPI app (GPay, PhonePe, Paytm…) and pay <b>{price}</b>{PAYMENT.payeeName ? ` to ${PAYMENT.payeeName}` : ''}.</li>
+          <li>Scan the QR with any UPI app (GPay, PhonePe, Paytm…){PAYMENT.upiId ? ', or copy the UPI ID and pay to it,' : ''} and pay <b>{price}</b>{PAYMENT.payeeName ? ` to ${PAYMENT.payeeName}` : ''}.</li>
           <li>Copy the <b>UPI transaction ID</b> (UTR, usually 12 digits) from the payment receipt.</li>
           <li>Paste it below and tap <b>I've paid</b>.</li>
           {print
