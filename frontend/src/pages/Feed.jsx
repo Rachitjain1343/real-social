@@ -86,6 +86,29 @@ export default function Feed() {
       <HeroSlider label="Today on Real Social">
         <section className="hero promo">
           <span className="orb o1" /><span className="orb o2" /><span className="orb o3" />
+          <span className="eyebrow">Meet</span>
+          <h1>Meet someone. <em>Make a plan.</em></h1>
+          <p>Pick something you already love doing and invite someone along.</p>
+          <div className="promo-qs" aria-label="Date ideas">
+            <div className="promo-q d-academic">
+              <span className="promo-q-head"><i />Academic</span>
+              <ul><li>Talk about a book you both loved.</li><li>Debate a big idea over coffee.</li></ul>
+            </div>
+            <div className="promo-q d-social">
+              <span className="promo-q-head"><i />Social</span>
+              <ul><li>Try that new cafe.</li><li>Catch a movie and talk about it after.</li></ul>
+            </div>
+            <div className="promo-q d-physical">
+              <span className="promo-q-head"><i />Adventure</span>
+              <ul><li>Find a trekking partner.</li><li>Go for a sunrise run.</li></ul>
+            </div>
+          </div>
+          <div className="promo-cta">
+            <Link className="btn-primary" to="/dates">Explore dates <ICON.arrow /></Link>
+          </div>
+        </section>
+        <section className="hero promo">
+          <span className="orb o1" /><span className="orb o2" /><span className="orb o3" />
           <span className="eyebrow">New · Accelerator program</span>
           <h1>Grow faster, <em>with a plan.</em></h1>
           <p>A personal monthly plan for your studies, friendships and health, in a workbook made just for you.</p>
