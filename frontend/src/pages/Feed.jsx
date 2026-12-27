@@ -7,7 +7,7 @@ import HeroSlider from '../components/HeroSlider.jsx';
 import LeaderboardSlide from '../components/Leaderboard.jsx';
 import { useApp } from '../components/Layout.jsx';
 import PostCard from '../components/PostCard.jsx';
-import { DOMAINS, DOMAIN_KEYS, ICON, reducedMotion } from '../constants.jsx';
+import { DOMAINS, ICON, reducedMotion } from '../constants.jsx';
 import { PAYMENT } from '../payment.js';
 import { useToast } from '../toast.jsx';
 
@@ -28,8 +28,7 @@ function CountUp({ to }) {
 export function Chips({ active, counts, onPick }) {
   return (
     <div className="filters" role="group" aria-label="Filter by domain">
-      <button className="chip" aria-pressed={active === 'all'} onClick={() => onPick('all')}><span className="dot" />All growth <span className="count">{counts?.all ?? ''}</span></button>
-      {DOMAIN_KEYS.map(k => (
+      {['social', 'physical', 'academic'].map(k => (
         <button key={k} className={`chip d-${k}`} aria-pressed={active === k} onClick={() => onPick(k)}>
           <span className="dot" />{DOMAINS[k].name} <span className="count">{counts?.[k] ?? ''}</span>
         </button>
@@ -51,8 +50,9 @@ export default function Feed() {
   const { user } = useAuth();
   const { openComposer, version, freshId } = useApp();
   const toast = useToast();
-  const [filter, setFilter] = useState(() => { try { return localStorage.getItem('rs-filter') || 'all'; } catch { return 'all'; } });
-  const [scope, setScope] = useState(() => (user.following_count === 0 ? 'everyone' : 'following'));
+  const [filter, setFilter] = useState('all');
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [scope, setScope] = useState('everyone');
   const [home, setHome] = useState(null);
   const [posts, setPosts] = useState([]);
   const [counts, setCounts] = useState(null);
@@ -77,7 +77,6 @@ export default function Feed() {
   };
   useEffect(() => { load(true); }, [filter, scope, version]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const pick = k => { setFilter(k); try { localStorage.setItem('rs-filter', k); } catch { /* ignore */ } };
   const pulse = home?.pulse;
   const by = pulse?.by_domain || { physical: 0, academic: 0, social: 0 };
 
@@ -166,11 +165,19 @@ export default function Feed() {
             </div>
           </>
         )}
-        <div className="filters" role="group" aria-label="Whose posts">
-          <button className="chip" aria-pressed={scope === 'following'} onClick={() => setScope('following')}>Following</button>
-          <button className="chip" aria-pressed={scope === 'everyone'} onClick={() => setScope('everyone')}>Everyone</button>
+        <div className="filters feed-controls" role="group" aria-label="Feed controls">
+          <button type="button" className="chip" aria-pressed={scope === 'everyone'} onClick={() => setScope('everyone')}>Everyone</button>
+          <button type="button" className="chip" aria-pressed={scope === 'following'} onClick={() => setScope('following')}>Following</button>
+          <button type="button" className="chip" aria-expanded={filterOpen} aria-controls="feed-categories"
+            onClick={() => setFilterOpen(open => !open)}>
+            Filter{filter !== 'all' && <span className="count">{DOMAINS[filter].name}</span>}
+          </button>
+          <div className="feed-categories" id="feed-categories" hidden={!filterOpen}>
+            <Chips active={filter} counts={counts} onPick={category =>
+              setFilter(current => current === category ? 'all' : category)
+            } />
+          </div>
         </div>
-        <Chips active={filter} counts={counts} onPick={pick} />
       </section>
 
       <div className="quick">

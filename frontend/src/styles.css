@@ -85,6 +85,9 @@ h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-
 .feed-head h1 { font-size: 30px; font-weight: 800; }
 .feed-head p { margin: 0; color: var(--muted); max-width: 56ch; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.feed-controls, .feed-controls .filters { flex-wrap: nowrap; }
+.feed-controls { overflow-x: auto; padding: 2px; }
+.feed-controls .chip, .feed-categories { flex: 0 0 auto; white-space: nowrap; }
 .chip { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 500; font-size: 14px; }
 .chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--d, var(--ink)); }
 .chip[aria-pressed="true"] { background: color-mix(in srgb, var(--d, var(--ink)) 14%, var(--surface)); border-color: var(--d, var(--ink)); }
