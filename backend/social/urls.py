@@ -1,12 +1,16 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
-from . import views
+from . import dates, views
 
 router = DefaultRouter(trailing_slash=True)
 router.register("posts", views.PostViewSet, basename="post")
 
 urlpatterns = [
+    path("dates/", dates.DatePlans.as_view()),
+    path("dates/<int:pk>/interest/", dates.DateInterestView.as_view()),
+    path("dates/<int:pk>/accept/<int:interest_id>/", dates.AcceptDateInterest.as_view()),
+    path("dates/<int:pk>/messages/", dates.DateMessages.as_view()),
     path("health/", views.health),
     path("feed/", views.FeedView.as_view()),
     path("home/", views.HomeView.as_view()),

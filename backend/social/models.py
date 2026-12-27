@@ -233,3 +233,37 @@ class WorkbookGift(models.Model):
         if self.payment_confirmed_at:
             return "confirmed"   # paid, but the email failed: resend from the admin panel
         return "submitted"
+
+
+class DatePlan(models.Model):
+    host = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="date_plans")
+    guest = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                              related_name="accepted_dates")
+    category = models.CharField(max_length=10, choices=DOMAIN_CHOICES)
+    agreed_at = models.DateTimeField(null=True, blank=True)
+    activity = models.CharField(max_length=120)
+    place = models.CharField(max_length=160)
+    photo_url = models.URLField(max_length=500, blank=True)
+    photo_id = models.CharField(max_length=255, blank=True)
+    starts_at = models.DateTimeField(db_index=True)
+
+    class Meta:
+        ordering = ["starts_at", "id"]
+
+
+class DateInterest(models.Model):
+    plan = models.ForeignKey(DatePlan, on_delete=models.CASCADE, related_name="interests")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["plan", "user"], name="one_interest_per_date")]
+
+
+class DateMessage(models.Model):
+    plan = models.ForeignKey(DatePlan, on_delete=models.CASCADE, related_name="messages")
+    sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    body = models.CharField(max_length=1000)
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]

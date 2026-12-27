@@ -16,7 +16,7 @@ COPY . .
 # Collect admin CSS/JS so WhiteNoise can serve it. The key here is only for this build step.
 RUN SECRET_KEY=build-only-not-secret DEBUG=True python manage.py collectstatic --noinput \
     && sed -i 's/\r$//' start.sh && chmod +x start.sh \
-    && useradd --create-home appuser && chown -R appuser /app
+    && useradd --create-home appuser && mkdir -p /app/media && chown -R appuser /app
 
 USER appuser
 EXPOSE 8000

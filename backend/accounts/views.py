@@ -220,6 +220,7 @@ class DeleteAccountView(APIView):
         photo_ids = [user.avatar_public_id]
         for before_id, after_id in user.posts.values_list("photo_before_id", "photo_after_id"):
             photo_ids += [before_id, after_id]
+        photo_ids.extend(user.date_plans.values_list("photo_id", flat=True))
 
         user_id = user.pk
         with transaction.atomic():

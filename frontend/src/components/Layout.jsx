@@ -70,6 +70,7 @@ export default function Layout() {
           <nav className="nav" aria-label="Main">
             <NavLink to="/" end><ICON.home />Home</NavLink>
             <NavLink to="/search"><ICON.search />Search</NavLink>
+            <NavLink to="/dates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4m10-4v4M3 10h18" /></svg>Dates</NavLink>
             <button type="button" onClick={openComposer}><ICON.create />Create</button>
             <NavLink to="/activity"><span className="ic"><ICON.activity />{badge}</span>Activity</NavLink>
             <NavLink to="/profile"><ICON.profile />Profile</NavLink>
@@ -92,6 +93,7 @@ export default function Layout() {
       <nav className="tabbar" aria-label="Main">
         <NavLink to="/" end><ICON.home />Home</NavLink>
         <NavLink to="/search"><ICON.search />Search</NavLink>
+            <NavLink to="/dates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4m10-4v4M3 10h18" /></svg>Dates</NavLink>
         <button type="button" className="tab-create" onClick={openComposer}><ICON.create />Create</button>
         <NavLink to="/activity"><span className="ic"><ICON.activity />{badge}</span>Activity</NavLink>
         <NavLink to="/accelerator"><ICON.rocket />Grow</NavLink>

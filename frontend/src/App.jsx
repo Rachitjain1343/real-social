@@ -6,6 +6,7 @@ import Activity from './pages/Activity.jsx';
 import { ForgotPassword, Login, ResetPassword, Signup, Welcome } from './pages/Auth.jsx';
 import Feed from './pages/Feed.jsx';
 import Gift from './pages/Gift.jsx';
+import Dates from './pages/Dates.jsx';
 import Legal from './pages/Legal.jsx';
 import Person from './pages/Person.jsx';
 import Program from './pages/Program.jsx';
@@ -41,6 +42,7 @@ export default function App() {
       <Route path="/program-terms" element={<Legal page="program-terms" />} />
       <Route element={<RequireAuth><Layout /></RequireAuth>}>
         <Route index element={<Feed />} />
+        <Route path="dates" element={<Dates />} />
         <Route path="search" element={<Search />} />
         <Route path="activity" element={<Activity />} />
         <Route path="profile" element={<Profile />} />
